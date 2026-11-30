@@ -128,7 +128,7 @@ function modal() {
     <p style="color:#555">Dette er et eksempel på bilagets indhold i konceptprototypen. I den rigtige løsning vises PDF-dokumentet her med mulighed for overstregning, noter og delte kommentarer.</p>
     <p style="color:#555">${it.desc.join(' ')}</p></div></div></div>`;
 }
-function resetDemo() { try { localStorage.removeItem('pk-ext'); } catch (e) { } location.hash = '#/'; location.reload(); }
+function resetDemo() { try { localStorage.removeItem('pk-ext'); localStorage.removeItem('pk-ejd'); } catch (e) { } location.hash = '#/'; location.reload(); }
 
 /* ---------- forside ---------- */
 function vHome() {
@@ -490,6 +490,7 @@ function deactModal() {
 
 /* ---------- render ---------- */
 function render() {
+  saveEjd();
   const r = route();
   const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd, live: () => vLive(r) };
   $('#app').innerHTML = (views[r.v] || views.home)();
