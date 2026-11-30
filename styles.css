@@ -368,6 +368,10 @@ th.num{text-align:right}
 .ctab td.best{font-weight:700}
 .ctab td small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .lk{display:block;width:22px;margin-bottom:6px}
+.egrund summary{cursor:pointer;color:var(--link);font-size:14px;font-weight:500}
+.egrund table{margin-top:10px}
+.egrund td{vertical-align:top;font-size:13px}
+.egrund td:nth-child(2){white-space:nowrap}
 .embed{border:1px solid var(--line);border-radius:2px;padding:14px;margin:6px 0 10px}
 .embed .ctab{font-size:13px}
 .embed .elink{margin-top:10px}

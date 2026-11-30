@@ -21,12 +21,13 @@ Sidst opdateret: 30.11.2026 (session #2)
 | Live (`#/live/:møde/:punkt`) | Ny deltagervisning under mødet, åbnes med Live-knappen i Forbered. Følger storskærmen (også hvilket scenarie der er i fokus); deltageren kan selv kigge på et andet scenarie og vende tilbage til "Følg storskærmen". Sidepanel med afstemning (stem For/Imod/Undlad), Spørg sagen/scenarierne og egne noter. Øvrige punkter viser indstilling og AI-resumé | session #2 |
 | Ejendomsøkonomi – gemning | Scenarier, sager, valgte sammenligninger og punkter sendt til dagsordener gemmes i browseren (`localStorage` `pk-ejd`) og overlever genindlæsning. "Nulstil demo" i profilmenuen sletter dem. Gemmes kun i den enkelte browser | session #2 |
 | Gemning af mødeforløb | Afstemninger, egne stemmer i Live, godkendte beslutninger og redigerede udkast, gemt-status, noter i Live, kommentarer i Forbered og opgaver oprettet fra beslutninger (XFlow/Plandisc og Beslutningssporing) gemmes i browseren (`localStorage` `pk-moede`). Afbrudte afstemninger/opgaveoprettelser starter forfra. "Nulstil demo" sletter alt | session #2 |
+| Ejendomsøkonomi – kalibrering | Nøgletal med kilder i `NOGLETAL` (data.js): FM's kalkulationsrente 3,5 % og CO₂e-pris 1.168 kr./ton (nøgletalskatalog juni 2026), renovering 15.000 kr./m² (Aarhus Kommune), tilbygning 25.800 kr./m², plejeboliger 28.740 kr./m² (SBST maksimumsbeløb 2026); øvrige markeret som skøn. Forslag regnes ud fra areal (nyt felt "Nyt areal/Tilbygning") og viser udregningen. CO₂ i ton og kr. Scenarie A–E genberegnet; gamle gemte data opdateres automatisk. "Beregningsgrundlag og kilder" i scenariebygger og sammenligning | session #2 |
 
 Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningssporing og Årshjul (har fået ny header og sidemenu, men ikke detaljeret restyling).
 
 ## Åbne punkter
 
-- [ ] Ejendomsøkonomi: beregningsmodellen er forenklet (faste priser, fast efterslæbsprofil) – kan kalibreres med rigtige nøgletal
+- [ ] Ejendomsøkonomi: erstat skøn (nybyggeri skole, drift i nyt byggeri, nedrivning, grundpriser, energi/CO₂-faktor) med kommunens egne tal
 
 - [ ] Verificér live-sitet efter Netlify-deploy (kunne ikke tjekkes fra cloud-containeren)
 - [ ] Ret Forbered-visningen helt ind efter et skærmbillede af Prepares egen deltagervisning
