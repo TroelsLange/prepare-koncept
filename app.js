@@ -47,6 +47,7 @@ const fi = {
   pen: F('<path d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/>'),
   unlock: F('<path d="M7 10.5V7a5 5 0 0 1 9.7-1.7l-2.1.8A2.8 2.8 0 0 0 9.2 7v3.5H18a1.2 1.2 0 0 1 1.2 1.2v9.1A1.2 1.2 0 0 1 18 22H6a1.2 1.2 0 0 1-1.2-1.2v-9.1A1.2 1.2 0 0 1 6 10.5z"/>'),
   lock: F('<path fill-rule="evenodd" d="M7 10.5V7a5 5 0 0 1 10 0v3.5h1a1.2 1.2 0 0 1 1.2 1.2v9.1A1.2 1.2 0 0 1 18 22H6a1.2 1.2 0 0 1-1.2-1.2v-9.1A1.2 1.2 0 0 1 6 10.5zm2.2 0h5.6V7a2.8 2.8 0 0 0-5.6 0z"/>'),
+  building: F('<path fill-rule="evenodd" d="M3 22V2.5h12V8h6v14zM6 5.5v2.2h2.4V5.5zm3.6 0v2.2H12V5.5zM6 9.5v2.2h2.4V9.5zm3.6 0v2.2H12V9.5zM6 13.5v2.2h2.4v-2.2zm3.6 0v2.2H12v-2.2zm6.4-2v2.2h2.4v-2.2zm0 4v2.2h2.4v-2.2zM7.5 18v4h3v-4z"/>'),
   cloud: F('<path d="M19.4 10.1A7.5 7.5 0 0 0 5.4 8 6 6 0 0 0 6 20h13a5 5 0 0 0 .4-9.9z"/><path class="ar" d="M12 8.5 7.5 13H10.5v4.5h3V13h3z"/>')
 };
 const chk = I('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
@@ -58,8 +59,13 @@ const chevD = I('<path d="M6 9l6 6 6-6"/>');
 const S = {
   tab: 'ai', chats: {}, comments: {}, hl: true, pen: 0, votes: {}, approved: {}, drafts: {}, editing: false,
   acts: {}, prog: {}, sel: {}, created: [], trackSel: null, filter: 'all', query: '', memRes: null,
-  menu: null, modal: null, wtab: 'afvikl', saved: null
+  menu: null, modal: null, wtab: 'afvikl', saved: null,
+  ext: loadExt(), setTab: 'apps', busy: false
 };
+/* aktiverede applikationsudvidelser huskes i browseren, så de overlever genindlæsning */
+function loadExt() { try { return JSON.parse(localStorage.getItem('pk-ext')) || {}; } catch (e) { return {}; } }
+function saveExt() { try { localStorage.setItem('pk-ext', JSON.stringify(S.ext)); } catch (e) { } }
+const extOn = id => { const x = EXTENSIONS.find(e => e.id === id); return !!x && (x.status === 'active' || !!S.ext[id]); };
 MEETINGS.forEach(m => m.items.forEach((it, i) => { S.comments[m.id + '-' + (i + 1)] = it.comments.map(c => ({ ...c })); }));
 
 const $ = s => document.querySelector(s);
@@ -81,7 +87,8 @@ const srcs = a => a.map(s => `<span class="src">${s}</span>`).join('');
 /* ---------- skal ---------- */
 function shell(inner, active) {
   const rail = [['home', '#/', fi.home, 'Overblik'], ['moede', '#/moede/ou/3', fi.doc, 'Forbered'], ['afvikl', '#/afvikl/ou/1', fi.live, 'Afvikl'],
-    ['opfolgning', '#/opfolgning', fi.track, 'Beslutninger'], ['aarshjul', '#/aarshjul', fi.wheel, 'Årshjul']];
+    ['opfolgning', '#/opfolgning', fi.track, 'Beslutninger'], ['aarshjul', '#/aarshjul', fi.wheel, 'Årshjul'],
+    ...EXTENSIONS.filter(x => x.route && extOn(x.id)).map(x => [x.id, x.route, fi.building, x.tip])];
   return `<header class="whead">
     <button class="menu" onclick="toast('Menu – ikke en del af konceptet')" aria-label="Menu">${ic.menu}</button>
     <div class="wlogo" onclick="go('#/')"><img src="logo.png" alt="FirstAgenda Prepare" onerror="this.outerHTML='<div class=mk>P</div><div><span>FirstAgenda</span><b>Prepare</b></div>'"></div>
@@ -90,7 +97,7 @@ function shell(inner, active) {
     <button class="wava" onclick="S.menu=S.menu==='user'?null:'user';render()" aria-label="Profil og notifikationer">${USER.initials}</button>
   </header>
   <nav class="rail">${rail.map(r => `<button class="${active === r[0] ? 'on' : ''}" onclick="go('${r[1]}')" aria-label="${r[3]}">${r[2]}<span class="tip">${r[3]}</span></button>`).join('')}
-    <button class="hide-m" onclick="toast('Indstillinger – ikke en del af konceptet')" aria-label="Indstillinger">${fi.gear}<span class="tip">Indstillinger</span></button></nav>
+    <button class="hide-m ${active === 'indstillinger' ? 'on' : ''}" onclick="go('#/indstillinger')" aria-label="Indstillinger">${fi.gear}<span class="tip">Indstillinger</span></button></nav>
   <main>${inner}</main>${menus()}${modal()}`;
 }
 function menus() {
@@ -101,12 +108,15 @@ function menus() {
     <button onclick="S.menu=null;go('#/moede/kmu/2')"><b>Nye bilag</b><br><span class="sub">Klima- og Miljøudvalget · punkt 2</span></button>
     <button onclick="S.menu=null;S.tab='kom';go('#/moede/ou/3')"><b>Anders Krogh kommenterede</b><br><span class="sub">Økonomiudvalget · punkt 3</span></button>
     <button onclick="S.menu=null;toast('Profil – ikke en del af konceptet')">Min profil</button>
+    <button onclick="S.menu=null;go('#/indstillinger')">Indstillinger</button>
     <button onclick="S.menu=null;resetDemo()">Nulstil demo</button>
     <button onclick="S.menu=null;toast('Log ud – ikke en del af konceptet')">Log ud</button></div>`;
   return '';
 }
 function modal() {
   if (!S.modal) return '';
+  if (S.modal.ext) return extModal();
+  if (S.modal.deact) return deactModal();
   const { it, b } = S.modal;
   const idx = it.bilag.indexOf(b) + 1;
   const sum = it.sum.filter(s => s[1].startsWith('Bilag ' + idx));
@@ -117,7 +127,7 @@ function modal() {
     <p style="color:#555">Dette er et eksempel på bilagets indhold i konceptprototypen. I den rigtige løsning vises PDF-dokumentet her med mulighed for overstregning, noter og delte kommentarer.</p>
     <p style="color:#555">${it.desc.join(' ')}</p></div></div></div>`;
 }
-function resetDemo() { location.hash = '#/'; location.reload(); }
+function resetDemo() { try { localStorage.removeItem('pk-ext'); } catch (e) { } location.hash = '#/'; location.reload(); }
 
 /* ---------- forside ---------- */
 function vHome() {
@@ -365,13 +375,92 @@ function vAarshjul() {
     <div class="wcard">${Object.keys(by).sort((a, b) => a - b).map(mi => `<div class="h2" style="margin-top:8px">${months[mi]}</div>${by[mi].map(e => `<div class="mcard" style="padding:10px;margin-bottom:6px;border:1px solid var(--line)" onclick="wheelGo('${esc(e.t)}')"><span style="width:12px;height:12px;border-radius:50%;background:${e.c}"></span><b style="flex:1">${e.t}</b><span class="chev">${ic.chev}</span></div>`).join('')}`).join('')}</div></div></div>`, 'aarshjul');
 }
 
+/* ---------- indstillinger og applikationsudvidelser ---------- */
+const extLogo = x => `<span class="xlogo" style="background:${x.color}">${x.logo}</span>`;
+function vSettings() {
+  const tabs = [['gen', 'Generelt'], ['brug', 'Brugere og roller'], ['apps', 'Applikationsudvidelser']];
+  const pane = S.setTab === 'apps' ? `<div class="wsec"><h5>Applikationsudvidelser</h5>
+      <p class="sub" style="margin:-8px 0 18px;font-size:14px">Udvid Prepare med applikationer fra Visma Public Technologies. En aktiveret applikation får sit eget punkt i sidemenuen og kan sende indhold direkte til dagsordener.</p>
+      <div class="xlist">${EXTENSIONS.map(extCard).join('')}</div></div>`
+    : `<div class="wsec"><h5>${tabs.find(t => t[0] === S.setTab)[1]}</h5><p class="sub" style="font-size:14px">Ikke en del af konceptet. Se <a onclick="S.setTab='apps';render()">Applikationsudvidelser</a>.</p></div>`;
+  return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / Indstillinger</div>
+    <h1>Indstillinger</h1><div class="sub">Vestby Kommune · Indstillinger for hele organisationen</div>
+    <div class="wtabs settabs" style="margin-top:20px">${tabs.map(t => `<button class="${S.setTab === t[0] ? 'on' : ''}" onclick="S.setTab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
+    <div class="wpanel">${pane}</div></div>`, 'indstillinger');
+}
+function extCard(x) {
+  const on = extOn(x.id);
+  const state = x.status === 'soon' ? '<span class="tag t-grey">Kommer snart</span>'
+    : on ? '<span class="tag t-green">Aktiv</span>' : '<span class="tag t-blue">Kan aktiveres</span>';
+  const acts = x.status === 'soon' ? `<button class="btn btn-o" onclick="toast('Du får besked, når ${x.name} kan aktiveres')">Giv mig besked</button>`
+    : x.status === 'active' ? `<button class="btn btn-o" onclick="toast('${x.name} er en fast del af Prepare 2027')">Konfigurér</button>`
+    : on ? `<button class="btn btn-o" onclick="extDeactivate('${x.id}')">Deaktivér</button><button class="btn btn-p" onclick="go('${x.route}')">Åbn</button>`
+    : `<button class="btn btn-o" onclick="extOpen('${x.id}',true)">Læs mere</button><button class="btn btn-p" onclick="extOpen('${x.id}')">Aktivér</button>`;
+  return `<div class="xcard ${on ? 'on' : ''} ${x.status === 'soon' ? 'soon' : ''}">${extLogo(x)}
+    <div class="xinfo"><div class="xname"><b>${x.name}</b>${x.isNew && !on ? '<span class="tag t-violet">Ny</span>' : ''}${state}</div>
+      <div class="sub">${x.vendor}</div><p>${x.desc}</p>
+      ${on && x.roles ? `<div class="sub">Adgang: ${x.roles.filter(r => S.ext[x.id].roles.includes(r[0])).map(r => r[1]).join(' · ')}</div>` : ''}</div>
+    <div class="xacts">${acts}</div></div>`;
+}
+function extOpen(id, info) {
+  const x = EXTENSIONS.find(e => e.id === id);
+  S.modal = { ext: id, info: !!info, roles: x.roles.filter(r => r[3]).map(r => r[0]), sources: x.sources.filter(r => r[3]).map(r => r[0]), ok: false };
+  render();
+}
+function extModal() {
+  const m = S.modal, x = EXTENSIONS.find(e => e.id === m.ext);
+  const box = (list, sel, kind) => list.map(r => `<label class="xchk"><input type="checkbox" ${m[sel].includes(r[0]) ? 'checked' : ''} onchange="extPick('${sel}','${r[0]}',this.checked)"><span><b>${r[1]}</b><br><span class="sub">${r[2]}</span></span></label>`).join('');
+  const body = m.info ? `<button class="btn btn-p" onclick="S.modal.info=false;render()">Fortsæt til aktivering</button>`
+    : `<div class="xstep"><h5>Hvem skal have adgang?</h5>${box(x.roles, 'roles')}</div>
+      <div class="xstep"><h5>Datakilder</h5>${box(x.sources, 'sources')}</div>
+      <label class="xchk xok"><input type="checkbox" ${m.ok ? 'checked' : ''} onchange="S.modal.ok=this.checked;render()"><span>Jeg bekræfter, at Vestby Kommune ønsker at aktivere ${x.name}. Applikationen er inkluderet i kommunens Prepare-aftale i prøveperioden.</span></label>
+      <div class="row" style="margin-top:18px;gap:10px;justify-content:flex-end"><button class="btn btn-o" onclick="S.modal=null;render()">Annullér</button>
+        <button class="btn btn-p" ${m.ok && m.roles.length && !S.busy ? '' : 'disabled'} onclick="extActivate()">${S.busy ? '<span class="spinner"></span> Aktiverer…' : 'Aktivér applikation'}</button></div>`;
+  return `<div class="modal" onclick="if(event.target===this&&!S.busy){S.modal=null;render()}"><div class="box xmodal">
+    <div class="mh">${extLogo(x)}<span style="margin-left:12px">${m.info ? x.name : 'Aktivér ' + x.name}</span><button onclick="S.modal=null;render()" aria-label="Luk">×</button></div>
+    <div class="mb"><p style="margin-top:0">${x.desc}</p>
+      <div class="xstep"><h5>Det får I</h5><ul class="xfeat">${x.features.map(f => `<li>${chk}<span>${f}</span></li>`).join('')}</ul></div>
+      ${body}</div></div></div>`;
+}
+function extPick(sel, id, on) { const a = S.modal[sel]; S.modal[sel] = on ? [...a, id] : a.filter(v => v !== id); render(); }
+function extActivate() {
+  const m = S.modal, x = EXTENSIONS.find(e => e.id === m.ext);
+  S.busy = true; render();
+  setTimeout(() => { S.busy = false; S.ext[x.id] = { roles: m.roles, sources: m.sources, at: Date.now() }; saveExt(); S.modal = null; render(); toast(x.name + ' er aktiveret og ligger nu i sidemenuen'); }, 1100);
+}
+function extDeactivate(id) {
+  const x = EXTENSIONS.find(e => e.id === id);
+  S.modal = { deact: id }; render();
+}
+function deactModal() {
+  const x = EXTENSIONS.find(e => e.id === S.modal.deact);
+  return `<div class="modal" onclick="if(event.target===this){S.modal=null;render()}"><div class="box xmodal">
+    <div class="mh">${extLogo(x)}<span style="margin-left:12px">Deaktivér ${x.name}?</span><button onclick="S.modal=null;render()" aria-label="Luk">×</button></div>
+    <div class="mb"><p style="margin-top:0">Applikationen forsvinder fra sidemenuen for alle brugere. Scenarier, der allerede er sendt med på en dagsorden, bliver liggende som bilag. Øvrige data gemmes i 90 dage.</p>
+    <div class="row" style="gap:10px;justify-content:flex-end"><button class="btn btn-o" onclick="S.modal=null;render()">Annullér</button>
+    <button class="btn btn-p" onclick="delete S.ext['${x.id}'];saveExt();S.modal=null;render();toast('${x.name} er deaktiveret')">Deaktivér</button></div></div></div></div>`;
+}
+
+/* ---------- ejendomsøkonomi (pladsholder – bygges i næste trin) ---------- */
+function vEjd() {
+  const x = EXTENSIONS.find(e => e.id === 'ejd');
+  if (!extOn('ejd')) return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / ${x.name}</div>
+    <div class="wpanel"><div class="wsec xempty">${extLogo(x)}<h2>${x.name} er ikke aktiveret</h2><p class="sub">En administrator kan aktivere applikationen under Indstillinger.</p>
+    <button class="btn btn-p" onclick="S.setTab='apps';go('#/indstillinger')">Gå til Indstillinger</button></div></div></div>`, 'indstillinger');
+  return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / ${x.name}</div>
+    <h1>${x.name}</h1><div class="sub">Scenarieplanlægning for Vestby Kommunes bygninger</div>
+    <div class="wpanel" style="margin-top:20px"><div class="wsec xempty">${extLogo(x)}<h2>Applikationen er aktiveret</h2>
+    <p class="sub">Her kommer bygningsoversigt, økonomiske scenarier og præsentation på byrådsmøder.</p>
+    <button class="btn btn-o" onclick="S.setTab='apps';go('#/indstillinger')">Tilbage til Indstillinger</button></div></div></div>`, 'ejd');
+}
+
 /* ---------- render ---------- */
 function render() {
   const r = route();
-  const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul };
+  const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd };
   $('#app').innerHTML = (views[r.v] || views.home)();
   const on = document.querySelector('.side .scard.on'); if (on && window.innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' });
-  document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul' }[r.v] || 'Overblik');
+  document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul', indstillinger: 'Indstillinger', ejendomme: 'Ejendomsøkonomi' }[r.v] || 'Overblik');
 }
 window.addEventListener('hashchange', () => { S.menu = null; S.modal = null; S.editing = false; render(); const mn = $('main'); if (mn) mn.scrollTop = 0; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.modal || S.menu)) { S.modal = null; S.menu = null; render(); } });
