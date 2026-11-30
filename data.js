@@ -201,17 +201,35 @@ const CASES = [
     desc: 'Antallet af borgere over 80 år stiger med 38 % frem mod 2035. Solgården er nedslidt og har venteliste, og boligerne lever ikke op til nutidens krav.' }
 ];
 
-/* type: renover · nybyg · sammenlaeg · afhaend. anlaeg og salg i mio. kr. eff = ændring i årlig drift efter ibrugtagning (%). co2 = ændring i CO₂-udledning (%) */
+/* type: renover · nybyg · sammenlaeg · afhaend. newM2 = nyt areal / tilbygning i m². anlaeg og salg i mio. kr. (beregnet med NOGLETAL). eff = ændring i årlig drift efter ibrugtagning (%). co2 = ændring i CO₂-udledning (%) */
 const SCENARIOS = [
-  { id: 'A', c: 'skole', n: 'Renovér begge skoler', type: 'renover', anlaeg: 118, start: 2028, years: 3, eff: -8, salg: 0, salgAar: 2031, co2: -30,
-    note: 'Begge skoler bevares og renoveres. Efterslæbet indhentes, men den lave udnyttelse fortsætter.', by: 'Ejendomscenteret', upd: '24.11.2026' },
-  { id: 'B', c: 'skole', n: 'Ny fælles skole i Vestby Nord', type: 'sammenlaeg', anlaeg: 225, start: 2028, years: 3, eff: -38, salg: 18, salgAar: 2031, co2: -65,
+  { id: 'A', c: 'skole', n: 'Renovér begge skoler', type: 'renover', newM2: 0, anlaeg: 149, start: 2028, years: 3, eff: -10, salg: 0, salgAar: 2031, co2: -36,
+    note: 'Nordskolen renoveres helt og Bakkeskolen delvist. Efterslæbet indhentes, men den lave udnyttelse fortsætter.', by: 'Ejendomscenteret', upd: '24.11.2026' },
+  { id: 'B', c: 'skole', n: 'Ny fælles skole i Vestby Nord', type: 'sammenlaeg', newM2: 7800, anlaeg: 269, start: 2028, years: 3, eff: -53, salg: 9, salgAar: 2031, co2: -81,
     note: 'Ny skole på 7.800 m² ved Nordskolen erstatter begge skoler. Bakkeskolens grund sælges til boliger.', by: 'Ejendomscenteret', upd: '26.11.2026' },
-  { id: 'C', c: 'skole', n: 'Renovér Nordskolen, afhænd Bakkeskolen', type: 'afhaend', anlaeg: 96, start: 2028, years: 2, eff: -30, salg: 14, salgAar: 2030, co2: -40,
+  { id: 'C', c: 'skole', n: 'Renovér Nordskolen, afhænd Bakkeskolen', type: 'afhaend', newM2: 1200, anlaeg: 133, start: 2028, years: 2, eff: -42, salg: 14, salgAar: 2030, co2: -61,
     note: 'Nordskolen renoveres og udvides med 1.200 m². Bakkeskolens elever flytter, og bygningen sælges.', by: 'Økonomi', upd: '27.11.2026' },
-  { id: 'D', c: 'pleje', n: 'Nyt plejecenter erstatter Solgården', type: 'nybyg', anlaeg: 168, start: 2029, years: 2, eff: -22, salg: 9, salgAar: 2031, co2: -55,
-    note: 'Nyt plejecenter med 72 boliger. Solgården rives, og grunden sælges.', by: 'Ejendomscenteret', upd: '20.11.2026' },
-  { id: 'E', c: 'pleje', n: 'Renovér og udvid Solgården', type: 'renover', anlaeg: 74, start: 2028, years: 2, eff: -6, salg: 0, salgAar: 2030, co2: -25,
-    note: 'Solgården renoveres og udvides med 12 boliger.', by: 'Ejendomscenteret', upd: '20.11.2026' }
+  { id: 'D', c: 'pleje', n: 'Nyt fælles plejecenter', type: 'nybyg', newM2: 7500, anlaeg: 224, start: 2029, years: 2, eff: -28, salg: 2, salgAar: 2031, co2: -75,
+    note: 'Nyt plejecenter med 100 boliger erstatter Solgården og Engly (i dag 90 boliger). De gamle bygninger rives.', by: 'Ejendomscenteret', upd: '20.11.2026' },
+  { id: 'E', c: 'pleje', n: 'Renovér og udvid Solgården', type: 'renover', newM2: 900, anlaeg: 129, start: 2028, years: 2, eff: -1, salg: 0, salgAar: 2030, co2: -33,
+    note: 'Solgården og Engly renoveres, og Solgården udvides med 12 boliger.', by: 'Ejendomscenteret', upd: '20.11.2026' }
 ];
 const SCEN_TYPES = { renover: 'Renovér', nybyg: 'Nybyg', sammenlaeg: 'Sammenlæg', afhaend: 'Afhænd' };
+
+/* Nøgletal bag beregningerne i Ejendomsøkonomi (2026-niveau, provinskommune, ekskl. moms).
+   skon: true = skøn, hvor der ikke findes et officielt nøgletal. Vises under "Beregningsgrundlag". */
+const NOGLETAL = {
+  rente: { v: 3.5, u: '%', t: 'Kalkulationsrente', src: 'Finansministeriet, nøgletalskatalog juni 2026: samfundsøkonomisk diskonteringsrente 3,5 % i år 0–35 (2,5 % i år 36–70)' },
+  renover: { v: 15000, u: 'kr./m²', t: 'Gennemgribende renovering/ombygning', src: 'Aarhus Kommune: standardpris for ombygning i skoleudbygningsprogrammet (ca. 15.000 kr./m²)' },
+  udbyg: { v: 25800, u: 'kr./m²', t: 'Tilbygning/udbygning', src: 'Totalentreprise på skoleudbygning 2024: 158 mio. kr. for 6.119 m²' },
+  nybygSkole: { v: 33000, u: 'kr./m²', t: 'Nybyggeri, skole og øvrige', skon: true, src: 'Skøn: udbygningspris tillagt ca. 25 % til rådgivning, udearealer og inventar' },
+  nybygPleje: { v: 28740, u: 'kr./m²', t: 'Nybyggeri, plejecenter', src: 'Social- og Boligstyrelsen: maksimumsbeløb for ældreboliger 2026, øvrige provinskommuner' },
+  nedriv: { v: 1000, u: 'kr./m²', t: 'Nedrivning og miljøsanering', skon: true, src: 'Skøn' },
+  driftNy: { v: 750, u: 'kr./m² pr. år', t: 'Drift i nyt byggeri', skon: true, src: 'Skøn: ca. 30 % under kommunens gennemsnit for skoler (1.040 kr./m²)' },
+  andel: { v: { 1: 0.2, 2: 0.6, 3: 1 }, t: 'Andel af arealet, der renoveres', skon: true, src: 'Skøn efter stand: God 20 %, Middel 60 %, Dårlig 100 %' },
+  grund: { v: 1800, u: 'kr./m² bygningsareal', t: 'Salg af grund (nedrevet bygning)', skon: true, src: 'Skøn: grundværdi i provinsby' },
+  salgBygn: { v: 2700, u: 'kr./m²', t: 'Salg af bygning til ny anvendelse', skon: true, src: 'Skøn: ældre institutionsbygning i provinsby' },
+  energi: { v: { A: 50, B: 70, C: 110, D: 150, E: 190, F: 240, G: 300 }, u: 'kWh/m² pr. år', t: 'Energiforbrug efter energimærke', skon: true, src: 'Skøn ud fra energimærkeskalaen' },
+  co2f: { v: 0.06, u: 'kg CO₂e/kWh', t: 'Udledning pr. kWh (fjernvarme og el)', skon: true, src: 'Skøn for dansk fjernvarme og el 2026' },
+  co2pris: { v: 1168, u: 'kr./ton', t: 'CO₂e-pris', src: 'Finansministeriet, nøgletalskatalog juni 2026: CO₂e-pris uden for kvotesektoren 2026' }
+};

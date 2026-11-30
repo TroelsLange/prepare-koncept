@@ -8,15 +8,18 @@ const BASE_COL = '#7b8590';                        // "Fortsæt som nu" – neut
 const STAND = { 1: ['t-green', 'God'], 2: ['t-amber', 'Middel'], 3: ['t-red', 'Dårlig'] };
 
 const E = { scen: SCENARIOS.map(s => ({ ...s })), cases: CASES.map(c => ({ ...c, b: [...c.b] })), bsel: null, btype: 'Alle',
-  hor: 30, rate: 3.5, cmp: {}, sent: {}, items: [] };
+  hor: 30, rate: NOGLETAL.rente.v, cmp: {}, sent: {}, items: [], ver: 2 };
 
 /* scenarier, sager og punkter sendt til dagsordener gemmes i browseren (localStorage 'pk-ejd'),
    så de overlever genindlæsning. Gemmes ved hver render(); nulstilles med "Nulstil demo". */
-const EJD_KEYS = ['scen', 'cases', 'sent', 'items', 'cmp', 'hor', 'rate'];
+const EJD_KEYS = ['scen', 'cases', 'sent', 'items', 'cmp', 'hor', 'rate', 'ver'];
 (function loadEjd() {
   try {
     const d = JSON.parse(localStorage.getItem('pk-ejd')); if (!d) return;
-    EJD_KEYS.forEach(k => { if (d[k] !== undefined) E[k] = d[k]; });
+    const fresh = E.scen;
+    EJD_KEYS.forEach(k => { if (d[k] !== undefined && k !== 'ver') E[k] = d[k]; });
+    // ældre gemte data (før kalibrering med nøgletal): de faste scenarier A–E erstattes, egne scenarier bevares
+    if (d.ver !== 2) { const ids = SCENARIOS.map(x => x.id); E.scen = [...fresh, ...E.scen.filter(x => !ids.includes(x.id))]; E.rate = NOGLETAL.rente.v; }
     E.items.forEach(x => { const m = MEETINGS.find(mm => mm.id === x.m); if (m) m.items.push(x.it); });
   } catch (e) { }
 })();
@@ -40,7 +43,8 @@ function caseBase(c) {
   return { drift: bs.reduce((a, b) => a + b.drift, 0), eft: bs.reduce((a, b) => a + b.eft, 0), m2: bs.reduce((a, b) => a + b.m2, 0), bs };
 }
 function calc(sc, H = E.hor) {
-  const { drift, eft } = caseBase(ecase(sc.c)), r = E.rate / 100;
+  const { drift, eft, bs } = caseBase(ecase(sc.c)), r = E.rate / 100;
+  const co2Now = bs.reduce((a, b) => a + co2Of(b.m2, b.energi), 0), co2Saved = -co2Now * (sc.co2 || 0) / 100;
   const base = [], scen = [];
   for (let t = 0; t < H; t++) {
     const y = Y0 + t, done = y >= sc.start + sc.years;
@@ -54,20 +58,44 @@ function calc(sc, H = E.hor) {
   const cumB = cum(base), cumS = cum(scen);
   let pay = null;
   for (let t = 0; t < H; t++) if (Y0 + t >= sc.start + sc.years - 1 && cumS[t] <= cumB[t]) { pay = Y0 + t; break; }
-  return { base, scen, cumB, cumS, totB: cumB[H - 1], totS: cumS[H - 1], npvB: npv(base), npvS: npv(scen), driftNow: drift, driftAfter: drift * (1 + sc.eff / 100), pay };
+  return { base, scen, cumB, cumS, totB: cumB[H - 1], totS: cumS[H - 1], npvB: npv(base), npvS: npv(scen), driftNow: drift, driftAfter: drift * (1 + sc.eff / 100), pay,
+    co2Now, co2Saved, co2Val: co2Saved * NT('co2pris') / 1e6 };
 }
-/* forslag til tal ud fra bygningerne og scenarietypen */
+/* forslag til tal ud fra bygningerne, scenarietypen og NOGLETAL. Returnerer også en forklaring (hvordan) */
+const NT = k => NOGLETAL[k].v;
+function co2Of(m2, mark) { return m2 * NT('energi')[mark] * NT('co2f') / 1000; } // ton pr. år
 function suggest(sc) {
-  const { drift, eft, m2, bs } = caseBase(ecase(sc.c));
-  const big = bs.slice().sort((a, b) => b.m2 - a.m2)[0];
-  const s = {
-    renover: { anlaeg: eft * 1.6, eff: -8, salg: 0, co2: -30 },
-    nybyg: { anlaeg: m2 * 0.9 * 32000 / 1e6, eff: -25, salg: bs.reduce((a, b) => a + b.m2, 0) * 1800 / 1e6, co2: -55 },
-    sammenlaeg: { anlaeg: m2 * 0.65 * 32000 / 1e6, eff: -38, salg: (m2 - big.m2) * 3400 / 1e6, co2: -60 },
-    afhaend: { anlaeg: big.eft * 1.7 + (bs.length > 1 ? 1200 * 32000 / 1e6 : 0), eff: -Math.round(100 * (drift - big.drift) / drift * 0.9), salg: (m2 - big.m2) * 2700 / 1e6, co2: -40 }
-  }[sc.type];
-  return { anlaeg: Math.round(s.anlaeg), eff: s.eff, salg: Math.round(s.salg), co2: s.co2 };
+  const { drift, m2, bs } = caseBase(ecase(sc.c));
+  const big = bs.slice().sort((a, b) => b.m2 - a.m2)[0], rest = bs.filter(b => b !== big), restM2 = m2 - big.m2;
+  const pleje = bs.some(b => b.type === 'Plejecenter'), nyPris = NT(pleje ? 'nybygPleje' : 'nybygSkole');
+  const renov = b => b.m2 * NT('renover') * NT('andel')[b.stand];
+  const co2Now = bs.reduce((a, b) => a + co2Of(b.m2, b.energi), 0);
+  const r100 = v => Math.round(v / 100) * 100, k = v => nf(v, 0);
+  let newM2 = sc.newM2, anlaeg, driftAfter, salg = 0, co2After, how;
+  if (sc.type === 'renover') {
+    newM2 = newM2 || 0;
+    anlaeg = bs.reduce((a, b) => a + renov(b), 0) + newM2 * NT('udbyg');
+    driftAfter = drift * 0.9 + newM2 * NT('driftNy') / 1e6;
+    co2After = bs.reduce((a, b) => a + co2Of(b.m2, 'C'), 0) + co2Of(newM2, 'A');
+    how = bs.map(b => `${b.n}: ${k(b.m2)} m² × ${k(NT('renover'))} kr. × ${NT('andel')[b.stand] * 100} %`).concat(newM2 ? [`tilbygning ${k(newM2)} m² × ${k(NT('udbyg'))} kr.`] : []);
+  } else if (sc.type === 'afhaend') {
+    newM2 = newM2 == null ? (bs.length > 1 ? r100(restM2 * 0.25) : 0) : newM2;
+    anlaeg = renov(big) + newM2 * NT('udbyg');
+    driftAfter = big.drift * 0.9 + newM2 * NT('driftNy') / 1e6;
+    salg = restM2 * NT('salgBygn');
+    co2After = co2Of(big.m2, 'C') + co2Of(newM2, 'A');
+    how = [`${big.n}: ${k(big.m2)} m² × ${k(NT('renover'))} kr. × ${NT('andel')[big.stand] * 100} %`].concat(newM2 ? [`tilbygning ${k(newM2)} m² × ${k(NT('udbyg'))} kr.`] : []);
+  } else { // nybyg og sammenlæg: nyt byggeri, de gamle bygninger rives
+    newM2 = newM2 || r100(m2 * (sc.type === 'sammenlaeg' ? 0.65 : 0.9));
+    anlaeg = newM2 * nyPris + m2 * NT('nedriv');
+    driftAfter = newM2 * NT('driftNy') / 1e6;
+    salg = (sc.type === 'sammenlaeg' ? restM2 : m2 - newM2 > 0 ? m2 - newM2 : 0) * NT('grund');
+    co2After = co2Of(newM2, 'A');
+    how = [`nyt byggeri ${k(newM2)} m² × ${k(nyPris)} kr.`, `nedrivning ${k(m2)} m² × ${k(NT('nedriv'))} kr.`];
+  }
+  return { anlaeg: Math.round(anlaeg / 1e6), eff: Math.round(100 * (driftAfter / drift - 1)), salg: Math.round(salg / 1e6), co2: Math.round(100 * (co2After / co2Now - 1)), newM2, how };
 }
+const applySuggest = sc => { const g = suggest(sc); delete g.how; Object.assign(sc, g); };
 
 /* ---------- graf: akkumulerede udgifter ---------- */
 const CH = {};
@@ -171,7 +199,7 @@ function newScen(cid, bid) {
   }
   const used = E.scen.map(s => s.id), id = 'FGHIJKLMNOPQRSTUVWXYZ'.split('').find(l => !used.includes(l)) || 'S' + used.length;
   const s = { id, c: cid, n: 'Nyt scenarie', type: 'renover', start: 2028, years: 2, salgAar: 2030, by: USER.name, upd: today(), note: '' };
-  Object.assign(s, suggest(s)); E.scen.push(s); go('#/ejendomme/scenarie/' + id);
+  applySuggest(s); E.scen.push(s); go('#/ejendomme/scenarie/' + id);
 }
 const scSet = (k, v) => { const s = escen(E.edit); s[k] = v; s.upd = today(); render(); };
 
@@ -182,7 +210,7 @@ function eBuilder(id) {
   const c = ecase(s.c), r = calc(s), sg = suggest(s), d = r.npvS - r.npvB;
   const yrs = [2027, 2028, 2029, 2030, 2031, 2032, 2033];
   const sel = (k, opts, fmt = v => v) => `<select onchange="scSet('${k}',+this.value)">${opts.map(o => `<option value="${o}" ${s[k] === o ? 'selected' : ''}>${fmt(o)}</option>`).join('')}</select>`;
-  const num = (k, unit) => `<span class="einp"><input type="number" min="0" step="1" value="${s[k]}" onchange="scSet('${k}',Math.max(0,+this.value||0))"><em>${unit}</em></span>`;
+  const num = (k, unit) => `<span class="einp"><input type="number" min="0" step="1" value="${s[k] ?? 0}" onchange="scSet('${k}',Math.max(0,+this.value||0))"><em>${unit}</em></span>`;
   const rng = (k, mn, mx, unit) => `<div class="row" style="gap:12px"><input type="range" min="${mn}" max="${mx}" value="${s[k]}" oninput="this.nextElementSibling.textContent=(this.value>0?'+':'')+this.value+' ${unit}'" onchange="scSet('${k}',+this.value)"><b class="rv">${s[k] > 0 ? '+' : ''}${s[k]} ${unit}</b></div>`;
   return `<div class="egrid">
     <div class="wpanel">
@@ -194,13 +222,14 @@ function eBuilder(id) {
         ${BUILDINGS.map(b => `<label class="xchk"><input type="checkbox" ${c.b.includes(b.id) ? 'checked' : ''} onchange="caseBld('${c.id}','${b.id}',this.checked)"><span><b>${b.n}</b> <span class="sub">· ${b.type} · ${nf(b.m2, 0)} m² · drift ${nf(b.drift)} mio. · efterslæb ${nf(b.eft)} mio.</span></span></label>`).filter((_, i) => c.b.includes(BUILDINGS[i].id) || E.allB).join('')}
         <a class="elink" onclick="E.allB=!E.allB;render()">${E.allB ? 'Vis kun valgte bygninger' : '+ Tilføj flere bygninger'}</a></div>
       <div class="wsec"><h5>Økonomi</h5>
-        <div class="ef"><span>Anlægssum</span>${num('anlaeg', 'mio. kr.')}<button class="lnk" onclick="scSet('anlaeg',${sg.anlaeg})">Forslag: ${sg.anlaeg} mio. kr.</button></div>
+        <div class="ef"><span>${s.type === 'nybyg' || s.type === 'sammenlaeg' ? 'Nyt areal' : 'Tilbygning'}</span>${num('newM2', 'm²')}${s.type === 'nybyg' || s.type === 'sammenlaeg' ? `<small class="sub">I dag ${nf(caseBase(c).m2, 0)} m² i sagens bygninger</small>` : ''}</div>
+        <div class="ef"><span>Anlægssum</span>${num('anlaeg', 'mio. kr.')}<button class="lnk" onclick="scSet('anlaeg',${sg.anlaeg})">Forslag: ${sg.anlaeg} mio. kr.</button><small class="sub">${sg.how.join(' + ')}</small></div>
         <div class="ef2"><div class="ef"><span>Byggestart</span>${sel('start', yrs)}</div><div class="ef"><span>Byggeperiode</span>${sel('years', [1, 2, 3, 4], v => v + (v === 1 ? ' år' : ' år'))}</div></div>
         <div class="ef"><span>Ændring i årlig drift efter ibrugtagning</span>${rng('eff', -60, 20, '%')}<small class="sub">Drift i dag ${mio(r.driftNow)} → ${mio(r.driftAfter)} pr. år · forslag ${sg.eff} %</small></div>
         <div class="ef2"><div class="ef"><span>Salgsindtægt</span>${num('salg', 'mio. kr.')}</div><div class="ef"><span>Salgsår</span>${sel('salgAar', yrs)}</div></div>
-        <div class="ef"><span>Ændring i CO₂-udledning</span>${rng('co2', -90, 10, '%')}</div>
+        <div class="ef"><span>Ændring i CO₂-udledning</span>${rng('co2', -90, 10, '%')}<small class="sub">I dag ca. ${nf(r.co2Now, 0)} ton CO₂e pr. år · forslag ${sg.co2} % · sparet ${nf(r.co2Saved, 0)} ton/år ≈ ${nf(r.co2Val * 1000, 0)} t.kr. pr. år</small></div>
         <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn btn-p" onclick="toast('Scenarie ${s.id} er gemt')">Gem scenarie</button>
-          <button class="btn btn-o" onclick="Object.assign(escen(E.edit),suggest(escen(E.edit)));render();toast('Forslag indsat ud fra bygningsdata')">Foreslå alle tal</button>
+          <button class="btn btn-o" onclick="applySuggest(escen(E.edit));render();toast('Forslag indsat ud fra bygningsdata')">Foreslå alle tal</button>
           <button class="btn btn-o" onclick="dupScen()">Duplikér</button><span class="sp" style="flex:1"></span>
           <button class="btn btn-o" onclick="delScen()">Slet</button></div></div></div>
     <div class="eres">
@@ -210,16 +239,17 @@ function eBuilder(id) {
           .map(k => `<div><span class="sub">${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('')}</div></div>
       <div class="wpanel" style="padding:16px 15px;margin-top:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px"><b style="font-size:15px">Akkumulerede udgifter</b>${horSel()}</div>
         ${lineChart('b' + s.id, [{ n: 'Fortsæt som nu', c: BASE_COL, dash: true, data: r.cumB }, { n: 'Scenarie ' + s.id, c: SC_COL[0], data: r.cumS }])}
-        <p class="sub" style="margin:8px 0 0">Faste priser. Fortsæt som nu: drift + efterslæbet indhentes over 10 år. Kalkulationsrente ${nf(E.rate)} %.</p></div>
+        <p class="sub" style="margin:8px 0 0">Faste priser, ekskl. moms. Fortsæt som nu: drift + efterslæbet indhentes over 10 år. Kalkulationsrente ${nf(E.rate)} %.</p></div>
+      <div class="wpanel" style="padding:14px 15px;margin-top:14px">${grundlag()}</div>
       <div class="wpanel" style="padding:14px 15px;margin-top:14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="sub">Sammenlign med de øvrige scenarier i ${esc(c.n)}</span>
         <button class="btn btn-o" onclick="go('#/ejendomme/sammenlign/${c.id}')">Sammenlign og præsentér</button></div></div>
     </div></div>`;
 }
 function horSel() {
   return `<div class="row" style="gap:10px"><div class="eseg sm">${[10, 20, 30].map(h => `<button class="${E.hor === h ? 'on' : ''}" onclick="E.hor=${h};render()">${h} år</button>`).join('')}</div>
-    <select class="esel" onchange="E.rate=+this.value;render()" aria-label="Kalkulationsrente">${[2, 3.5, 5].map(v => `<option value="${v}" ${E.rate === v ? 'selected' : ''}>Rente ${nf(v)} %</option>`).join('')}</select></div>`;
+    <select class="esel" onchange="E.rate=+this.value;render()" aria-label="Kalkulationsrente">${[2, 3.5, 5].map(v => `<option value="${v}" ${E.rate === v ? 'selected' : ''}>Rente ${nf(v)} %${v === NOGLETAL.rente.v ? ' (FM)' : ''}</option>`).join('')}</select></div>`;
 }
-function scType(t) { const s = escen(E.edit); s.type = t; Object.assign(s, suggest(s)); s.upd = today(); render(); toast('Tal foreslået for ' + SCEN_TYPES[t].toLowerCase()); }
+function scType(t) { const s = escen(E.edit); s.type = t; s.newM2 = null; applySuggest(s); s.upd = today(); render(); toast('Tal foreslået for ' + SCEN_TYPES[t].toLowerCase()); }
 function caseBld(cid, bid, on) {
   const c = ecase(cid); if (!on && c.b.length === 1) { toast('Sagen skal have mindst én bygning'); render(); return; }
   c.b = on ? [...c.b, bid] : c.b.filter(b => b !== bid); render();
@@ -247,7 +277,7 @@ function aiCompare(c, list) {
   if (lowD.s.id !== big.s.id) out.push([`<b>Scenarie ${lowD.s.id}</b> giver den laveste årlige drift: ${mio(lowD.r.driftAfter)} mod ${mio(b.drift)} i dag.`, 'Økonomisystem, regnskab 2025']);
   if (pays.length) out.push([`<b>Scenarie ${pays[0].s.id}</b> er tjent hjem hurtigst – i ${pays[0].r.pay} – sammenlignet med at fortsætte som nu.`, 'Beregning']);
   out.push([`Fortsætter kommunen som nu, skal efterslæbet på ${mio(b.eft, 0)} stadig indhentes, og udnyttelsen forbliver ${Math.round(b.bs.reduce((a, x) => a + x.udn * x.m2, 0) / b.m2)} %.`, 'Tilstandsvurdering 2026']);
-  out.push([`<b>Scenarie ${co.s.id}</b> reducerer CO₂-udledningen mest (${co.s.co2} %).`, 'Energimærker · BBR']);
+  out.push([`<b>Scenarie ${co.s.id}</b> reducerer CO₂-udledningen mest (${co.s.co2} %, ca. ${nf(co.r.co2Saved, 0)} ton om året). Med Finansministeriets CO₂e-pris svarer det til ${nf(co.r.co2Val * 1000, 0)} t.kr. om året – lidt i forhold til anlæg og drift.`, 'Energimærker · FM nøgletalskatalog 2026']);
   return out;
 }
 function cmpTable(c, list, compact) {
@@ -256,7 +286,7 @@ function cmpTable(c, list, compact) {
     ['Byggeperiode', () => '–', x => x.s.start + '–' + (x.s.start + x.s.years - 1)], ['Drift pr. år efter', () => mio(b.driftNow), x => mio(x.r.driftAfter), x => x.r.driftAfter],
     ['Udgifter i alt, ' + E.hor + ' år', () => mio(b.totB, 0), x => mio(x.r.totS, 0), x => x.r.totS], ['Nutidsværdi, ' + E.hor + ' år', () => mio(b.npvB, 0), x => mio(x.r.npvS, 0), x => x.r.npvS],
     ['Ift. fortsæt som nu', () => '–', x => { const d = x.r.npvS - x.r.npvB; return (d <= 0 ? '−' : '+') + mio(Math.abs(d), 0); }, x => x.r.npvS - x.r.npvB],
-    ['Tjent hjem', () => '–', x => x.r.pay || 'Nej'], ['Salgsindtægt', () => '–', x => x.s.salg ? mio(x.s.salg, 0) : '–'], ['CO₂', () => '–', x => x.s.co2 + ' %', x => x.s.co2]];
+    ['Tjent hjem', () => '–', x => x.r.pay || 'Nej'], ['Salgsindtægt', () => '–', x => x.s.salg ? mio(x.s.salg, 0) : '–'], ['CO₂', () => nf(b.co2Now, 0) + ' t/år', x => `${x.s.co2} %<small>−${nf(x.r.co2Saved, 0)} t/år · ${nf(x.r.co2Val * 1000, 0)} t.kr./år</small>`, x => x.s.co2]];
   const use = compact ? rows.filter(r => /Anlæg|Drift|Nutidsværdi|Ift\.|CO/.test(r[0])) : rows;
   return `<div style="overflow:auto"><table class="ctab"><thead><tr><th></th><th><span class="lk" style="border-top:2px dashed ${BASE_COL}"></span>Fortsæt som nu</th>${rs.map((x, i) => `<th><span class="lk" style="border-top:2px solid ${SC_COL[i]}"></span>${x.s.id}: ${esc(x.s.n)}</th>`).join('')}</tr></thead>
     <tbody>${use.map(r => { const lo = r[3] && rs.length > 1 ? Math.min(...rs.map(r[3])) : null;
@@ -273,7 +303,8 @@ function eCompare(cid) {
         <button class="chip" onclick="newScen('${c.id}')">+ Nyt scenarie</button></div><div class="sub" style="margin-top:6px">Vælg op til tre scenarier</div></div>
     ${list.length ? `<div class="egrid cmp">
       <div><div class="wpanel" style="padding:16px 15px"><b style="font-size:15px">Akkumulerede udgifter</b>${lineChart('c' + c.id, cmpSeries(c, list), E.hor, 760)}</div>
-        <div class="wpanel" style="padding:16px 15px;margin-top:14px">${cmpTable(c, list)}</div></div>
+        <div class="wpanel" style="padding:16px 15px;margin-top:14px">${cmpTable(c, list)}</div>
+        <div class="wpanel" style="padding:14px 15px;margin-top:14px">${grundlag()}</div></div>
       <div><div class="aibox"><span class="spark">✦ AI-resumé af scenarierne</span><ul class="ai-list">${ai.map(a => `<li>${a[0]}<br><span class="src">${a[1]}</span></li>`).join('')}</ul></div>
         <div class="wpanel" style="padding:16px 15px;margin-top:14px"><div class="wsec" style="padding:0"><h5>Præsentér for politikerne</h5>
           ${sent ? `<p style="margin:0 0 12px;line-height:1.5"><span class="okc" style="display:inline-grid;margin-right:6px">✓</span>Sendt til <b>${meeting(sent.m).name} ${meeting(sent.m).date}</b>, punkt ${sent.n}.</p>
@@ -315,7 +346,7 @@ function sendDo() {
     sum: ai.slice(0, 4),
     qa: [{ q: 'Hvad koster det at fortsætte som nu?', a: `Over ${E.hor} år koster det ${mio(rs[0].r.totB, 0)} i faste priser, svarende til en nutidsværdi på ${mio(rs[0].r.npvB, 0)}. Heri indgår at indhente efterslæbet på ${mio(b.eft, 0)}.`, s: ['Bilag 1, s. 4'] },
       { q: 'Hvilket scenarie er billigst på lang sigt?', a: ai[0][0].replace(/<\/?b>/g, ''), s: ['Bilag 1, s. 7'] },
-      { q: 'Hvad er usikkerhederne?', a: 'Anlægssummerne er overslag på baggrund af m²-priser og har en usikkerhed på ±15 %. Salgsindtægterne afhænger af lokalplan og markedet.', s: ['Bilag 1, s. 11'] }],
+      { q: 'Hvad er usikkerhederne?', a: 'Anlægssummerne er overslag ud fra kvadratmeterpriser: renovering 15.000 kr./m² (Aarhus Kommunes standardpris), tilbygning 25.800 kr./m² (skoleudbygning 2024), plejeboliger 28.740 kr./m² (Social- og Boligstyrelsens maksimumsbeløb 2026) og et skøn på 33.000 kr./m² for ny skole. Usikkerheden er ±15 %. Salgsindtægterne afhænger af lokalplan og marked.', s: ['Bilag 1, s. 11'] }],
     comments: [], vote: [21, 4, 2], decision: rec ? `Byrådet besluttede, at forvaltningen arbejder videre med scenarie ${rec.id}: ${rec.n}.` : 'Scenarierne blev drøftet.',
     actions: rec ? [['XF', 't-blue', 'Opgave: Anlægsforslag – ' + rec.n, 'Til Ejendomscenteret · frist 1. april 2028', 'XFlow'], ['PD', 't-violet', 'Milepæl: Budget 2028', 'Årshjul · august 2027', 'Plandisc']] : [],
     scen: { c: c.id, ids: list.map(s => s.id) }
@@ -359,4 +390,12 @@ function scenBig(sc, f = S.big && S.big.focus, set = 'bigFocus', pre = 's') {
       ['Nutidsværdi ' + E.hor + ' år', mio(r.npvS, 0), 'Fortsæt som nu ' + mio(r.npvB, 0)], ['Ift. fortsæt som nu', (d <= 0 ? '−' : '+') + mio(Math.abs(d), 0), d <= 0 ? 'billigere' : 'dyrere'], ['CO₂', s.co2 + ' %', 'ændring i udledning']]
       .map(k => `<div><span class="sub">${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('')}</div>
     ${lineChart(pre + 'f' + s.id, [{ n: 'Fortsæt som nu', c: BASE_COL, dash: true, data: r.cumB }, { n: 'Scenarie ' + s.id, c: SC_COL[fi_], data: r.cumS }], E.hor, 1100, 0.3)}</div>`;
+}
+
+/* beregningsgrundlag: nøgletal med kilder, skøn markeret */
+function grundlag() {
+  const val = x => typeof x.v === 'object' ? Object.entries(x.v).map(([k, v]) => x === NOGLETAL.andel ? STAND[k][1] + ' ' + v * 100 + ' %' : k + ' ' + nf(v, 0)).join(' · ') : nf(x.v, 2) + ' ' + (x.u || '');
+  return `<details class="egrund"><summary>Beregningsgrundlag og kilder</summary>
+    <table class="ctab"><tbody>${Object.values(NOGLETAL).map(x => `<tr><td>${x.t}</td><td>${val(x)}</td><td>${x.skon ? '<span class="tag t-amber">Skøn</span> ' : ''}<span class="sub">${x.src}</span></td></tr>`).join('')}</tbody></table>
+    <p class="sub" style="margin:8px 0 0">Priser i 2026-niveau for en provinskommune, ekskl. moms (kommunen får momsen refunderet). Drift og efterslæb pr. bygning: økonomisystem og tilstandsvurdering (fiktive tal for Vestby Kommune).</p></details>`;
 }
