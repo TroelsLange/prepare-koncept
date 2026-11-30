@@ -55,9 +55,9 @@ function suggest(sc) {
 
 /* ---------- graf: akkumulerede udgifter ---------- */
 const CH = {};
-function lineChart(id, series, H = E.hor, W = 680) {
+function lineChart(id, series, H = E.hor, W = 680, ratio = 0.4) {
   if (window.innerWidth < 600) W = Math.min(W, 440);
-  const Ht = Math.round(W * 0.4), L = 52, R = 150, T = 14, B = 30, pw = W - L - R, ph = Ht - T - B;
+  const Ht = Math.round(W * ratio), L = 52, R = 150, T = 14, B = 30, pw = W - L - R, ph = Ht - T - B;
   const max = Math.max(...series.map(s => Math.max(...s.data)));
   const step = [10, 20, 25, 50, 100, 200, 250].find(v => max / v <= 6) || 500, top = Math.ceil(max / step) * step;
   const x = t => L + (H === 1 ? 0 : t / (H - 1) * pw), y = v => T + ph - (v / top) * ph;
@@ -315,4 +315,30 @@ function scenEmbed(sc) {
   const list = sc.ids.map(escen).filter(Boolean);
   return `<h4>Scenarier fra Ejendomsøkonomi:</h4><div class="embed">${lineChart('p' + c.id, cmpSeries(c, list), E.hor, 520)}${cmpTable(c, list, true)}
     <a class="elink" onclick="go('#/ejendomme/sammenlign/${c.id}')">Åbn scenarierne i Ejendomsøkonomi →</a></div>`;
+}
+
+/* vises i Afvikl (sekretariatet) og på storskærmen */
+function scenAfvikl(sc) {
+  const list = sc.ids.map(escen).filter(Boolean); if (!list.length) return '';
+  return `<div class="wsec"><h5>Scenarier fra Ejendomsøkonomi</h5>
+    <div class="bilist">${list.map((s, i) => { const r = calc(s); return `<button onclick="bigOpen('${s.id}')"><span class="lk" style="border-top:2px solid ${SC_COL[i]};width:18px;margin:0"></span>${s.id}: ${esc(s.n)}<small>${mio(r.npvS, 0)}</small></button>`; }).join('')}</div>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn btn-p" onclick="bigOpen()">Vis scenarier på storskærm</button>
+    <button class="btn btn-o" onclick="go('#/ejendomme/sammenlign/${sc.c}')">Åbn i Ejendomsøkonomi</button></div></div>`;
+}
+function scenBig(sc) {
+  const c = ecase(sc.c), list = sc.ids.map(escen).filter(Boolean); if (!c || !list.length) return '';
+  const f = S.big && S.big.focus, fi_ = list.findIndex(s => s.id === f);
+  const tabs = `<div class="btabs"><button class="${fi_ < 0 ? 'on' : ''}" onclick="S.big.focus=null;render()">Alle scenarier</button>${list.map((s, i) => `<button class="${fi_ === i ? 'on' : ''}" onclick="S.big.focus='${s.id}';render()"><span class="lk" style="border-top:3px solid ${SC_COL[i]};width:20px;margin:0"></span>Scenarie ${s.id}</button>`).join('')}</div>`;
+  if (fi_ < 0) {
+    const ai = aiCompare(c, list).slice(0, 3);
+    return `${tabs}<div class="bgrid"><div>${lineChart('s' + c.id, cmpSeries(c, list), E.hor, 700, 0.42)}</div>
+      <div><div class="bai"><span class="spark">✦ Det vigtigste</span><ul>${ai.map(a => `<li>${a[0]}<br><span class="src">${a[1]}</span></li>`).join('')}</ul></div></div></div>
+      <div class="btab">${cmpTable(c, list, true)}</div>`;
+  }
+  const s = list[fi_], r = calc(s), d = r.npvS - r.npvB;
+  return `${tabs}<div class="bfocus"><h2>${s.id}: ${esc(s.n)} <span class="tag t-blue">${SCEN_TYPES[s.type]}</span></h2><p>${esc(s.note || '')}</p>
+    <div class="ekpi bkpi">${[['Anlæg', mio(s.anlaeg, 0), s.start + '–' + (s.start + s.years - 1)], ['Drift pr. år efter', mio(r.driftAfter), 'I dag ' + mio(r.driftNow)],
+      ['Nutidsværdi ' + E.hor + ' år', mio(r.npvS, 0), 'Fortsæt som nu ' + mio(r.npvB, 0)], ['Ift. fortsæt som nu', (d <= 0 ? '−' : '+') + mio(Math.abs(d), 0), d <= 0 ? 'billigere' : 'dyrere'], ['CO₂', s.co2 + ' %', 'ændring i udledning']]
+      .map(k => `<div><span class="sub">${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('')}</div>
+    ${lineChart('sf' + s.id, [{ n: 'Fortsæt som nu', c: BASE_COL, dash: true, data: r.cumB }, { n: 'Scenarie ' + s.id, c: SC_COL[fi_], data: r.cumS }], E.hor, 1100, 0.3)}</div>`;
 }
