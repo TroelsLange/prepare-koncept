@@ -117,6 +117,7 @@ function modal() {
   if (!S.modal) return '';
   if (S.modal.ext) return extModal();
   if (S.modal.deact) return deactModal();
+  if (S.modal.send) return sendModal();
   const { it, b } = S.modal;
   const idx = it.bilag.indexOf(b) + 1;
   const sum = it.sum.filter(s => s[1].startsWith('Bilag ' + idx));
@@ -202,6 +203,7 @@ function page(m, n, it, k) {
     <ol>${it.ind.map(x => `<li>${x}</li>`).join('')}</ol>
     <h4>Beskrivelse af sagen:</h4>${it.desc.map(p => `<p>${p}</p>`).join('')}
     ${it.econ ? `<h4>Økonomi:</h4><p>${it.econ}</p>` : ''}
+    ${it.scen ? scenEmbed(it.scen) : ''}
     ${it.bilag.length ? `<h4>Bilag:</h4><div class="bilag">${it.bilag.map((b, i) => `<button class="bil" onclick="openBilag(${i})">${ic.pdf}${i + 1}. ${b[0]}${b[1] ? `<small>${b[1]} sider</small>` : ''}</button>`).join('')}</div>` : ''}
     ${S.approved[k] ? `<h4>Beslutning:</h4><p><span class="mark-g">${S.drafts[k] || it.decision}</span></p>` : ''}
   </div>`;
@@ -439,19 +441,6 @@ function deactModal() {
     <div class="mb"><p style="margin-top:0">Applikationen forsvinder fra sidemenuen for alle brugere. Scenarier, der allerede er sendt med på en dagsorden, bliver liggende som bilag. Øvrige data gemmes i 90 dage.</p>
     <div class="row" style="gap:10px;justify-content:flex-end"><button class="btn btn-o" onclick="S.modal=null;render()">Annullér</button>
     <button class="btn btn-p" onclick="delete S.ext['${x.id}'];saveExt();S.modal=null;render();toast('${x.name} er deaktiveret')">Deaktivér</button></div></div></div></div>`;
-}
-
-/* ---------- ejendomsøkonomi (pladsholder – bygges i næste trin) ---------- */
-function vEjd() {
-  const x = EXTENSIONS.find(e => e.id === 'ejd');
-  if (!extOn('ejd')) return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / ${x.name}</div>
-    <div class="wpanel"><div class="wsec xempty">${extLogo(x)}<h2>${x.name} er ikke aktiveret</h2><p class="sub">En administrator kan aktivere applikationen under Indstillinger.</p>
-    <button class="btn btn-p" onclick="S.setTab='apps';go('#/indstillinger')">Gå til Indstillinger</button></div></div></div>`, 'indstillinger');
-  return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / ${x.name}</div>
-    <h1>${x.name}</h1><div class="sub">Scenarieplanlægning for Vestby Kommunes bygninger</div>
-    <div class="wpanel" style="margin-top:20px"><div class="wsec xempty">${extLogo(x)}<h2>Applikationen er aktiveret</h2>
-    <p class="sub">Her kommer bygningsoversigt, økonomiske scenarier og præsentation på byrådsmøder.</p>
-    <button class="btn btn-o" onclick="S.setTab='apps';go('#/indstillinger')">Tilbage til Indstillinger</button></div></div></div>`, 'ejd');
 }
 
 /* ---------- render ---------- */

@@ -1,0 +1,318 @@
+/* Ejendomsøkonomi – applikationsudvidelse til Prepare 2027.
+   Bygningsoversigt, scenariebygger og sammenligning med afsendelse til dagsorden.
+   Indlæses før app.js og bruger dens hjælpere (shell, S, go, toast, render) ved kald. */
+
+const Y0 = 2027;                                   // første år i beregningen
+const SC_COL = ['#0071c3', '#e0761c', '#7a5af5'];  // valideret kategorisk palet (fast rækkefølge)
+const BASE_COL = '#7b8590';                        // "Fortsæt som nu" – neutral grå, stiplet
+const STAND = { 1: ['t-green', 'God'], 2: ['t-amber', 'Middel'], 3: ['t-red', 'Dårlig'] };
+
+const E = { scen: SCENARIOS.map(s => ({ ...s })), cases: CASES.map(c => ({ ...c, b: [...c.b] })), bsel: null, btype: 'Alle',
+  hor: 30, rate: 3.5, cmp: {}, sent: {} };
+const bld = id => BUILDINGS.find(b => b.id === id);
+const ecase = id => E.cases.find(c => c.id === id);
+const escen = id => E.scen.find(s => s.id === id);
+const nf = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('da-DK', { maximumFractionDigits: d });
+const mio = (v, d = 1) => nf(v, d) + ' mio. kr.';
+
+/* ---------- beregning ----------
+   Fortsæt som nu: drift + efterslæbet indhentes over 10 år, derefter løbende vedligehold (efterslæb/15 pr. år).
+   Scenarie: indtil ibrugtagning drift + nødvedligehold (3 % af efterslæbet); anlæg fordeles over byggeperioden;
+   efter ibrugtagning drift × (1 + eff); salg som engangsindtægt. Nutidsværdi med kalkulationsrenten E.rate. */
+function caseBase(c) {
+  const bs = c.b.map(bld);
+  return { drift: bs.reduce((a, b) => a + b.drift, 0), eft: bs.reduce((a, b) => a + b.eft, 0), m2: bs.reduce((a, b) => a + b.m2, 0), bs };
+}
+function calc(sc, H = E.hor) {
+  const { drift, eft } = caseBase(ecase(sc.c)), r = E.rate / 100;
+  const base = [], scen = [];
+  for (let t = 0; t < H; t++) {
+    const y = Y0 + t, done = y >= sc.start + sc.years;
+    base.push(drift + (t < 10 ? eft / 10 : eft / 15));
+    const inv = y >= sc.start && y < sc.start + sc.years ? sc.anlaeg / sc.years : 0;
+    const op = done ? drift * (1 + sc.eff / 100) : drift + eft * 0.03;
+    scen.push(inv + op - (sc.salg && y === sc.salgAar ? sc.salg : 0));
+  }
+  const cum = a => a.reduce((o, v) => (o.push((o[o.length - 1] || 0) + v), o), []);
+  const npv = a => a.reduce((s, v, t) => s + v / (1 + r) ** t, 0);
+  const cumB = cum(base), cumS = cum(scen);
+  let pay = null;
+  for (let t = 0; t < H; t++) if (Y0 + t >= sc.start + sc.years - 1 && cumS[t] <= cumB[t]) { pay = Y0 + t; break; }
+  return { base, scen, cumB, cumS, totB: cumB[H - 1], totS: cumS[H - 1], npvB: npv(base), npvS: npv(scen), driftNow: drift, driftAfter: drift * (1 + sc.eff / 100), pay };
+}
+/* forslag til tal ud fra bygningerne og scenarietypen */
+function suggest(sc) {
+  const { drift, eft, m2, bs } = caseBase(ecase(sc.c));
+  const big = bs.slice().sort((a, b) => b.m2 - a.m2)[0];
+  const s = {
+    renover: { anlaeg: eft * 1.6, eff: -8, salg: 0, co2: -30 },
+    nybyg: { anlaeg: m2 * 0.9 * 32000 / 1e6, eff: -25, salg: bs.reduce((a, b) => a + b.m2, 0) * 1800 / 1e6, co2: -55 },
+    sammenlaeg: { anlaeg: m2 * 0.65 * 32000 / 1e6, eff: -38, salg: (m2 - big.m2) * 3400 / 1e6, co2: -60 },
+    afhaend: { anlaeg: big.eft * 1.7 + (bs.length > 1 ? 1200 * 32000 / 1e6 : 0), eff: -Math.round(100 * (drift - big.drift) / drift * 0.9), salg: (m2 - big.m2) * 2700 / 1e6, co2: -40 }
+  }[sc.type];
+  return { anlaeg: Math.round(s.anlaeg), eff: s.eff, salg: Math.round(s.salg), co2: s.co2 };
+}
+
+/* ---------- graf: akkumulerede udgifter ---------- */
+const CH = {};
+function lineChart(id, series, H = E.hor, W = 680) {
+  if (window.innerWidth < 600) W = Math.min(W, 440);
+  const Ht = Math.round(W * 0.4), L = 52, R = 150, T = 14, B = 30, pw = W - L - R, ph = Ht - T - B;
+  const max = Math.max(...series.map(s => Math.max(...s.data)));
+  const step = [10, 20, 25, 50, 100, 200, 250].find(v => max / v <= 6) || 500, top = Math.ceil(max / step) * step;
+  const x = t => L + (H === 1 ? 0 : t / (H - 1) * pw), y = v => T + ph - (v / top) * ph;
+  CH[id] = { series, H, x, L, pw, W };
+  const grid = []; for (let v = 0; v <= top; v += step) grid.push(`<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${nf(v, 0)}</text>`);
+  const xt = []; for (let t = 0; t < H; t += H > 12 ? 5 : 2) xt.push(`<text x="${x(t)}" y="${Ht - 8}" text-anchor="middle">${Y0 + t}</text>`);
+  // direkte etiketter ved linjens ende, skubbet fra hinanden så de ikke overlapper
+  const ends = series.map((s, i) => ({ i, yy: y(s.data[H - 1]) })).sort((a, b) => a.yy - b.yy);
+  for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 30) ends[k].yy = ends[k - 1].yy + 30;
+  const lab = ends.map(e => { const s = series[e.i]; return `<g><line x1="${L + pw + 6}" x2="${L + pw + 16}" y1="${e.yy}" y2="${e.yy}" stroke="${s.c}" stroke-width="2" ${s.dash ? 'stroke-dasharray="4 3"' : ''}/>
+    <text x="${L + pw + 20}" y="${e.yy - 2}" class="el">${esc(s.short || s.n)}</text><text x="${L + pw + 20}" y="${e.yy + 12}" class="ev">${nf(s.data[H - 1], 0)} mio.</text></g>`; }).join('');
+  const lines = series.map(s => `<path d="${s.data.map((v, t) => (t ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`).join('');
+  return `<div class="chwrap" id="ch-${id}">
+    <div class="chleg">${series.map(s => `<span><i style="border-top:2px ${s.dash ? 'dashed' : 'solid'} ${s.c}"></i>${esc(s.n)}</span>`).join('')}</div>
+    <svg viewBox="0 0 ${W} ${Ht}" class="chart" role="img" aria-label="Akkumulerede udgifter i mio. kr. ${Y0}–${Y0 + H - 1}">
+      <text x="${L}" y="10" class="ax">mio. kr. (akkumuleret)</text>${grid.join('')}${xt.join('')}${lines}${lab}
+      <line class="cx" x1="0" x2="0" y1="${T}" y2="${T + ph}" style="display:none"/>
+      <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" onmousemove="chHover(event,'${id}')" onmouseleave="chOut('${id}')"/></svg>
+    <div class="chtip" style="display:none"></div></div>`;
+}
+function chHover(ev, id) {
+  const c = CH[id], w = document.getElementById('ch-' + id); if (!c || !w) return;
+  const svg = w.querySelector('svg'), rc = svg.getBoundingClientRect(), sx = (ev.clientX - rc.left) * c.W / rc.width;
+  const t = Math.max(0, Math.min(c.H - 1, Math.round((sx - c.L) / c.pw * (c.H - 1))));
+  const ln = w.querySelector('.cx'); ln.style.display = ''; ln.setAttribute('x1', c.x(t)); ln.setAttribute('x2', c.x(t));
+  const tip = w.querySelector('.chtip'); tip.style.display = '';
+  tip.innerHTML = `<b>${Y0 + t}</b>${c.series.map(s => `<div><i style="border-top:2px ${s.dash ? 'dashed' : 'solid'} ${s.c}"></i>${esc(s.short || s.n)}<b>${nf(s.data[t], 0)} mio.</b></div>`).join('')}`;
+  const px = c.x(t) * rc.width / c.W; tip.style.left = (px > rc.width * 0.55 ? px - tip.offsetWidth - 12 : px + 12) + 'px';
+}
+function chOut(id) { const w = document.getElementById('ch-' + id); if (!w) return; w.querySelector('.cx').style.display = 'none'; w.querySelector('.chtip').style.display = 'none'; }
+const cmpSeries = (c, list) => [{ n: 'Fortsæt som nu', short: 'Fortsæt som nu', c: BASE_COL, dash: true, data: calc(list[0] || { c: c.id, anlaeg: 0, start: 2100, years: 1, eff: 0 }).cumB },
+  ...list.map((s, i) => ({ n: s.id + ': ' + s.n, short: 'Scenarie ' + s.id, c: SC_COL[i], data: calc(s).cumS }))];
+
+/* ---------- visning ---------- */
+function vEjd() {
+  const x = EXTENSIONS.find(e => e.id === 'ejd');
+  if (!extOn('ejd')) return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / ${x.name}</div>
+    <div class="wpanel"><div class="wsec xempty">${extLogo(x)}<h2>${x.name} er ikke aktiveret</h2><p class="sub">En administrator kan aktivere applikationen under Indstillinger.</p>
+    <button class="btn btn-p" onclick="S.setTab='apps';go('#/indstillinger')">Gå til Indstillinger</button></div></div></div>`, 'indstillinger');
+  const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const sub = p[1] || 'bygninger', id = p[2];
+  const tabs = [['bygninger', 'Bygninger', '#/ejendomme'], ['scenarier', 'Scenarier', '#/ejendomme/scenarier'], ['sammenlign', 'Sammenlign og præsentér', '#/ejendomme/sammenlign/' + (E.lastCase || 'skole')]];
+  const on = sub === 'scenarie' ? 'scenarier' : sub;
+  const body = { bygninger: eBuildings, scenarier: eScenList, scenarie: () => eBuilder(id), sammenlign: () => eCompare(id || 'skole') }[sub] || eBuildings;
+  return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / <a onclick="go('#/ejendomme')">${x.name}</a>${sub !== 'bygninger' ? ' / ' + tabs.find(t => t[0] === on)[1] : ''}</div>
+    <h1>${x.name}</h1><div class="sub">Vestby Kommune som bygherre · økonomiske scenarier for kommunens bygninger</div>
+    <div class="wtabs settabs" style="margin-top:20px">${tabs.map(t => `<button class="${on === t[0] ? 'on' : ''}" onclick="go('${t[2]}')">${t[1]}</button>`).join('')}</div>
+    ${body()}</div>`, 'ejd');
+}
+
+/* 1 · bygningsoversigt */
+function eBuildings() {
+  const types = ['Alle', ...new Set(BUILDINGS.map(b => b.type))];
+  const rows = BUILDINGS.filter(b => E.btype === 'Alle' || b.type === E.btype);
+  const sum = k => BUILDINGS.reduce((a, b) => a + b[k], 0);
+  const sel = bld(E.bsel);
+  const inCases = sel ? E.cases.filter(c => c.b.includes(sel.id)) : [];
+  return `<div class="wpanel" style="padding:18px 15px 6px">
+    <div class="stat estat">${[[BUILDINGS.length, 'bygninger'], [nf(sum('m2') / 1000, 1) + 'k m²', 'samlet areal'], [mio(sum('drift')), 'drift pr. år'], [mio(sum('eft'), 0), 'vedligeholdelsesefterslæb']].map(s => `<div><b>${s[0]}</b><span class="sub">${s[1]}</span></div>`).join('')}</div>
+    <div class="chips" style="margin:14px 0 6px">${types.map(t => `<button class="chip ${E.btype === t ? 'on' : ''}" onclick="E.btype='${t}';render()">${t}</button>`).join('')}</div></div>
+    <div class="tw etw"><div class="wpanel" style="padding:6px 10px;overflow:auto"><table class="etab"><thead><tr><th>Bygning</th><th class="hm">Type</th><th class="hm num">Areal</th><th class="hm num">Opført</th><th>Stand</th><th class="hm">Energi</th><th class="hm">Udnyttelse</th><th class="num">Drift/år</th><th class="num">Efterslæb</th></tr></thead>
+      <tbody>${rows.map(b => `<tr class="${E.bsel === b.id ? 'on' : ''}" onclick="E.bsel='${b.id}';render()"><td><b>${b.n}</b><div class="sub">${b.addr}</div></td><td class="hm">${b.type}</td><td class="hm num">${nf(b.m2, 0)} m²</td><td class="hm num">${b.year}</td>
+        <td><span class="tag ${STAND[b.stand][0]}">${STAND[b.stand][1]}</span></td><td class="hm"><span class="emk e-${b.energi}">${b.energi}</span></td>
+        <td class="hm"><div class="row" style="gap:8px"><div class="bar" style="width:70px"><i style="width:${b.udn}%"></i></div><span class="sub">${b.udn} %</span></div></td>
+        <td class="num">${nf(b.drift)} mio.</td><td class="num">${nf(b.eft, 1)} mio.</td></tr>`).join('')}</tbody></table>
+      <div class="sub" style="padding:10px 6px">Kilder: <span class="src">BBR</span><span class="src">Økonomisystem, regnskab 2025</span><span class="src">Tilstandsvurdering 2026</span></div></div>
+    <div class="detail">${sel ? `<span class="tag ${STAND[sel.stand][0]}">Stand: ${STAND[sel.stand][1]}</span>
+      <h2 style="margin:8px 0 2px;font-size:18px">${sel.n}</h2><div class="sub">${sel.type} · ${sel.addr}</div>
+      <dl class="kv">${[['Areal', nf(sel.m2, 0) + ' m²'], ['Opført', sel.year + ' (' + (2026 - sel.year) + ' år)'], ['Energimærke', sel.energi], ['Kapacitet', sel.cap], ['Udnyttelse', sel.udn + ' %'], ['Drift pr. år', mio(sel.drift)], ['Drift pr. m²', nf(sel.drift * 1e6 / sel.m2, 0) + ' kr.'], ['Efterslæb', mio(sel.eft)]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+      ${inCases.length ? `<div class="h2" style="margin-top:14px">Indgår i</div>${inCases.map(c => `<a class="elink" onclick="go('#/ejendomme/sammenlign/${c.id}')">${c.n} · ${E.scen.filter(s => s.c === c.id).length} scenarier</a>`).join('')}` : ''}
+      <button class="btn btn-p" style="margin-top:14px" onclick="newScen(null,'${sel.id}')">+ Nyt scenarie med bygningen</button>`
+      : '<div class="sub">Vælg en bygning for at se nøgletal og scenarier.</div>'}</div></div>`;
+}
+
+/* 2 · scenarier */
+function eScenList() {
+  return `<div class="wpanel">${E.cases.map(c => {
+    const list = E.scen.filter(s => s.c === c.id);
+    return `<div class="wsec"><h5>${c.n}</h5><p class="sub" style="margin:-10px 0 14px;font-size:14px">${c.b.map(b => bld(b).n).join(' · ')}</p>
+      <div class="xlist">${list.map(s => { const r = calc(s); const d = r.npvS - r.npvB; return `<div class="xcard escard">
+        <span class="xlogo" style="background:var(--navy)">${s.id}</span>
+        <div class="xinfo"><div class="xname"><b>${esc(s.n)}</b><span class="tag t-blue">${SCEN_TYPES[s.type]}</span></div>
+          <div class="sub">${s.by} · opdateret ${s.upd}</div><p>${esc(s.note || '')}</p>
+          <div class="enums"><span>Anlæg <b>${mio(s.anlaeg, 0)}</b></span><span>Drift efter <b>${mio(r.driftAfter)}/år</b></span><span>Nutidsværdi ${E.hor} år <b>${mio(r.npvS, 0)}</b></span>
+          <span>Ift. fortsæt som nu <b>${d <= 0 ? '−' : '+'}${mio(Math.abs(d), 0)}</b></span></div></div>
+        <div class="xacts"><button class="btn btn-o" onclick="go('#/ejendomme/scenarie/${s.id}')">Redigér</button></div></div>`; }).join('')}</div>
+      <div class="row" style="gap:10px;margin-top:6px"><button class="addpt" onclick="newScen('${c.id}')">+ Nyt scenarie</button>
+        <button class="btn btn-o" onclick="go('#/ejendomme/sammenlign/${c.id}')">Sammenlign scenarier</button></div></div>`;
+  }).join('')}</div>`;
+}
+function newScen(cid, bid) {
+  if (!cid) { // ny sag ud fra en bygning
+    const b = bld(bid), ex = E.cases.find(c => c.b.length === 1 && c.b[0] === bid);
+    cid = ex ? ex.id : 'c' + Date.now(); if (!ex) E.cases.push({ id: cid, n: 'Fremtiden for ' + b.n, b: [bid], desc: '' });
+  }
+  const used = E.scen.map(s => s.id), id = 'FGHIJKLMNOPQRSTUVWXYZ'.split('').find(l => !used.includes(l)) || 'S' + used.length;
+  const s = { id, c: cid, n: 'Nyt scenarie', type: 'renover', start: 2028, years: 2, salgAar: 2030, by: USER.name, upd: 'i dag', note: '' };
+  Object.assign(s, suggest(s)); E.scen.push(s); go('#/ejendomme/scenarie/' + id);
+}
+const scSet = (k, v) => { const s = escen(E.edit); s[k] = v; s.upd = 'i dag'; render(); };
+
+/* scenariebygger */
+function eBuilder(id) {
+  const s = escen(id); if (!s) return `<div class="wpanel"><div class="wsec">Scenariet findes ikke. <a onclick="go('#/ejendomme/scenarier')">Til scenarier</a></div></div>`;
+  E.edit = id; E.lastCase = s.c;
+  const c = ecase(s.c), r = calc(s), sg = suggest(s), d = r.npvS - r.npvB;
+  const yrs = [2027, 2028, 2029, 2030, 2031, 2032, 2033];
+  const sel = (k, opts, fmt = v => v) => `<select onchange="scSet('${k}',+this.value)">${opts.map(o => `<option value="${o}" ${s[k] === o ? 'selected' : ''}>${fmt(o)}</option>`).join('')}</select>`;
+  const num = (k, unit) => `<span class="einp"><input type="number" min="0" step="1" value="${s[k]}" onchange="scSet('${k}',Math.max(0,+this.value||0))"><em>${unit}</em></span>`;
+  const rng = (k, mn, mx, unit) => `<div class="row" style="gap:12px"><input type="range" min="${mn}" max="${mx}" value="${s[k]}" oninput="this.nextElementSibling.textContent=(this.value>0?'+':'')+this.value+' ${unit}'" onchange="scSet('${k}',+this.value)"><b class="rv">${s[k] > 0 ? '+' : ''}${s[k]} ${unit}</b></div>`;
+  return `<div class="egrid">
+    <div class="wpanel">
+      <div class="wsec"><h5>Scenarie ${s.id}</h5>
+        <label class="ef"><span>Navn</span><input value="${esc(s.n)}" onchange="scSet('n',this.value)"></label>
+        <label class="ef"><span>Beskrivelse</span><textarea rows="2" onchange="scSet('note',this.value)">${esc(s.note || '')}</textarea></label>
+        <div class="ef"><span>Scenarietype</span><div class="eseg">${Object.entries(SCEN_TYPES).map(([k, v]) => `<button class="${s.type === k ? 'on' : ''}" onclick="scType('${k}')">${v}</button>`).join('')}</div></div></div>
+      <div class="wsec"><h5>Bygninger i sagen</h5><p class="sub" style="margin:-12px 0 10px">${esc(c.n)} · gælder alle scenarier i sagen</p>
+        ${BUILDINGS.map(b => `<label class="xchk"><input type="checkbox" ${c.b.includes(b.id) ? 'checked' : ''} onchange="caseBld('${c.id}','${b.id}',this.checked)"><span><b>${b.n}</b> <span class="sub">· ${b.type} · ${nf(b.m2, 0)} m² · drift ${nf(b.drift)} mio. · efterslæb ${nf(b.eft)} mio.</span></span></label>`).filter((_, i) => c.b.includes(BUILDINGS[i].id) || E.allB).join('')}
+        <a class="elink" onclick="E.allB=!E.allB;render()">${E.allB ? 'Vis kun valgte bygninger' : '+ Tilføj flere bygninger'}</a></div>
+      <div class="wsec"><h5>Økonomi</h5>
+        <div class="ef"><span>Anlægssum</span>${num('anlaeg', 'mio. kr.')}<button class="lnk" onclick="scSet('anlaeg',${sg.anlaeg})">Forslag: ${sg.anlaeg} mio. kr.</button></div>
+        <div class="ef2"><div class="ef"><span>Byggestart</span>${sel('start', yrs)}</div><div class="ef"><span>Byggeperiode</span>${sel('years', [1, 2, 3, 4], v => v + (v === 1 ? ' år' : ' år'))}</div></div>
+        <div class="ef"><span>Ændring i årlig drift efter ibrugtagning</span>${rng('eff', -60, 20, '%')}<small class="sub">Drift i dag ${mio(r.driftNow)} → ${mio(r.driftAfter)} pr. år · forslag ${sg.eff} %</small></div>
+        <div class="ef2"><div class="ef"><span>Salgsindtægt</span>${num('salg', 'mio. kr.')}</div><div class="ef"><span>Salgsår</span>${sel('salgAar', yrs)}</div></div>
+        <div class="ef"><span>Ændring i CO₂-udledning</span>${rng('co2', -90, 10, '%')}</div>
+        <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn btn-p" onclick="toast('Scenarie ${s.id} er gemt')">Gem scenarie</button>
+          <button class="btn btn-o" onclick="Object.assign(escen(E.edit),suggest(escen(E.edit)));render();toast('Forslag indsat ud fra bygningsdata')">Foreslå alle tal</button>
+          <button class="btn btn-o" onclick="dupScen()">Duplikér</button><span class="sp" style="flex:1"></span>
+          <button class="btn btn-o" onclick="delScen()">Slet</button></div></div></div>
+    <div class="eres">
+      <div class="wpanel" style="padding:16px 15px">
+        <div class="ekpi">${[['Anlæg', mio(s.anlaeg, 0), s.start + '–' + (s.start + s.years - 1)], ['Nutidsværdi ' + E.hor + ' år', mio(r.npvS, 0), 'Fortsæt som nu: ' + mio(r.npvB, 0)],
+          ['Forskel', (d <= 0 ? '−' : '+') + mio(Math.abs(d), 0), d <= 0 ? 'billigere end at fortsætte som nu' : 'dyrere end at fortsætte som nu'], ['Tjent hjem', r.pay || 'Ikke inden ' + (Y0 + E.hor - 1), r.pay ? 'akkumuleret ift. fortsæt som nu' : 'inden for perioden']]
+          .map(k => `<div><span class="sub">${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('')}</div></div>
+      <div class="wpanel" style="padding:16px 15px;margin-top:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px"><b style="font-size:15px">Akkumulerede udgifter</b>${horSel()}</div>
+        ${lineChart('b' + s.id, [{ n: 'Fortsæt som nu', c: BASE_COL, dash: true, data: r.cumB }, { n: 'Scenarie ' + s.id, c: SC_COL[0], data: r.cumS }])}
+        <p class="sub" style="margin:8px 0 0">Faste priser. Fortsæt som nu: drift + efterslæbet indhentes over 10 år. Kalkulationsrente ${nf(E.rate)} %.</p></div>
+      <div class="wpanel" style="padding:14px 15px;margin-top:14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="sub">Sammenlign med de øvrige scenarier i ${esc(c.n)}</span>
+        <button class="btn btn-o" onclick="go('#/ejendomme/sammenlign/${c.id}')">Sammenlign og præsentér</button></div></div>
+    </div></div>`;
+}
+function horSel() {
+  return `<div class="row" style="gap:10px"><div class="eseg sm">${[10, 20, 30].map(h => `<button class="${E.hor === h ? 'on' : ''}" onclick="E.hor=${h};render()">${h} år</button>`).join('')}</div>
+    <select class="esel" onchange="E.rate=+this.value;render()" aria-label="Kalkulationsrente">${[2, 3.5, 5].map(v => `<option value="${v}" ${E.rate === v ? 'selected' : ''}>Rente ${nf(v)} %</option>`).join('')}</select></div>`;
+}
+function scType(t) { const s = escen(E.edit); s.type = t; Object.assign(s, suggest(s)); s.upd = 'i dag'; render(); toast('Tal foreslået for ' + SCEN_TYPES[t].toLowerCase()); }
+function caseBld(cid, bid, on) {
+  const c = ecase(cid); if (!on && c.b.length === 1) { toast('Sagen skal have mindst én bygning'); render(); return; }
+  c.b = on ? [...c.b, bid] : c.b.filter(b => b !== bid); render();
+}
+function dupScen() {
+  const s = escen(E.edit), used = E.scen.map(x => x.id), id = 'FGHIJKLMNOPQRSTUVWXYZ'.split('').find(l => !used.includes(l));
+  E.scen.push({ ...s, id, n: s.n + ' (kopi)', by: USER.name, upd: 'i dag' }); go('#/ejendomme/scenarie/' + id); toast('Scenarie ' + id + ' oprettet som kopi');
+}
+function delScen() { const s = escen(E.edit); E.scen = E.scen.filter(x => x !== s); go('#/ejendomme/scenarier'); toast('Scenarie ' + s.id + ' er slettet'); }
+
+/* 3 · sammenlign og præsentér */
+function cmpList(c) {
+  const all = E.scen.filter(s => s.c === c.id);
+  if (!E.cmp[c.id]) E.cmp[c.id] = all.slice(0, 3).map(s => s.id);
+  return all.filter(s => E.cmp[c.id].includes(s.id)).slice(0, 3);
+}
+function aiCompare(c, list) {
+  if (!list.length) return [];
+  const rs = list.map(s => ({ s, r: calc(s) })), b = caseBase(c);
+  const best = rs.slice().sort((a, z) => a.r.npvS - z.r.npvS)[0], big = rs.slice().sort((a, z) => z.s.anlaeg - a.s.anlaeg)[0];
+  const lowD = rs.slice().sort((a, z) => a.r.driftAfter - z.r.driftAfter)[0], co = rs.slice().sort((a, z) => a.s.co2 - z.s.co2)[0];
+  const pays = rs.filter(x => x.r.pay).sort((a, z) => a.r.pay - z.r.pay);
+  const out = [[`<b>Scenarie ${best.s.id}</b> har den laveste nutidsværdi over ${E.hor} år: ${mio(best.r.npvS, 0)}, hvilket er ${mio(Math.abs(best.r.npvS - best.r.npvB), 0)} ${best.r.npvS <= best.r.npvB ? 'mindre' : 'mere'} end at fortsætte som nu.`, `Beregning · rente ${nf(E.rate)} %`]];
+  if (big.s.id !== best.s.id || rs.length === 1) out.push([`<b>Scenarie ${big.s.id}</b> kræver den største investering (${mio(big.s.anlaeg, 0)})${lowD.s.id === big.s.id ? ' men giver også den laveste drift fremover: ' + mio(lowD.r.driftAfter) + ' om året' : ''}.`, 'Scenarie ' + big.s.id]);
+  if (lowD.s.id !== big.s.id) out.push([`<b>Scenarie ${lowD.s.id}</b> giver den laveste årlige drift: ${mio(lowD.r.driftAfter)} mod ${mio(b.drift)} i dag.`, 'Økonomisystem, regnskab 2025']);
+  if (pays.length) out.push([`<b>Scenarie ${pays[0].s.id}</b> er tjent hjem hurtigst – i ${pays[0].r.pay} – sammenlignet med at fortsætte som nu.`, 'Beregning']);
+  out.push([`Fortsætter kommunen som nu, skal efterslæbet på ${mio(b.eft, 0)} stadig indhentes, og udnyttelsen forbliver ${Math.round(b.bs.reduce((a, x) => a + x.udn * x.m2, 0) / b.m2)} %.`, 'Tilstandsvurdering 2026']);
+  out.push([`<b>Scenarie ${co.s.id}</b> reducerer CO₂-udledningen mest (${co.s.co2} %).`, 'Energimærker · BBR']);
+  return out;
+}
+function cmpTable(c, list, compact) {
+  const rs = list.map(s => ({ s, r: calc(s) })), b = rs[0] ? rs[0].r : calc({ c: c.id, anlaeg: 0, start: 2100, years: 1, eff: 0 });
+  const rows = [['Type', () => '–', x => SCEN_TYPES[x.s.type]], ['Anlæg', () => '–', x => mio(x.s.anlaeg, 0), x => x.s.anlaeg],
+    ['Byggeperiode', () => '–', x => x.s.start + '–' + (x.s.start + x.s.years - 1)], ['Drift pr. år efter', () => mio(b.driftNow), x => mio(x.r.driftAfter), x => x.r.driftAfter],
+    ['Udgifter i alt, ' + E.hor + ' år', () => mio(b.totB, 0), x => mio(x.r.totS, 0), x => x.r.totS], ['Nutidsværdi, ' + E.hor + ' år', () => mio(b.npvB, 0), x => mio(x.r.npvS, 0), x => x.r.npvS],
+    ['Ift. fortsæt som nu', () => '–', x => { const d = x.r.npvS - x.r.npvB; return (d <= 0 ? '−' : '+') + mio(Math.abs(d), 0); }, x => x.r.npvS - x.r.npvB],
+    ['Tjent hjem', () => '–', x => x.r.pay || 'Nej'], ['Salgsindtægt', () => '–', x => x.s.salg ? mio(x.s.salg, 0) : '–'], ['CO₂', () => '–', x => x.s.co2 + ' %', x => x.s.co2]];
+  const use = compact ? rows.filter(r => /Anlæg|Drift|Nutidsværdi|Ift\.|CO/.test(r[0])) : rows;
+  return `<div style="overflow:auto"><table class="ctab"><thead><tr><th></th><th><span class="lk" style="border-top:2px dashed ${BASE_COL}"></span>Fortsæt som nu</th>${rs.map((x, i) => `<th><span class="lk" style="border-top:2px solid ${SC_COL[i]}"></span>${x.s.id}: ${esc(x.s.n)}</th>`).join('')}</tr></thead>
+    <tbody>${use.map(r => { const lo = r[3] && rs.length > 1 ? Math.min(...rs.map(r[3])) : null;
+      return `<tr><td>${r[0]}</td><td>${r[1]()}</td>${rs.map(x => `<td class="${lo !== null && r[3](x) === lo ? 'best' : ''}">${r[2](x)}${lo !== null && r[3](x) === lo ? '<small>laveste</small>' : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+}
+function eCompare(cid) {
+  const c = ecase(cid) || E.cases[0]; E.lastCase = c.id;
+  const all = E.scen.filter(s => s.c === c.id), list = cmpList(c), sent = E.sent[c.id];
+  const ai = aiCompare(c, list);
+  return `<div class="wpanel" style="padding:16px 15px"><div class="row" style="gap:12px;flex-wrap:wrap;justify-content:space-between">
+      <div class="row" style="gap:10px;flex-wrap:wrap"><select class="esel big" onchange="go('#/ejendomme/sammenlign/'+this.value)">${E.cases.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select>
+        <span class="sub">${c.b.map(b => bld(b).n).join(' · ')}</span></div>${horSel()}</div>
+      <div class="chips" style="margin:14px 0 2px">${all.map(s => `<button class="chip ${E.cmp[c.id].includes(s.id) ? 'on' : ''}" onclick="cmpTog('${c.id}','${s.id}')">${E.cmp[c.id].includes(s.id) ? '✓ ' : ''}${s.id}: ${esc(s.n)}</button>`).join('')}
+        <button class="chip" onclick="newScen('${c.id}')">+ Nyt scenarie</button></div><div class="sub" style="margin-top:6px">Vælg op til tre scenarier</div></div>
+    ${list.length ? `<div class="egrid cmp">
+      <div><div class="wpanel" style="padding:16px 15px"><b style="font-size:15px">Akkumulerede udgifter</b>${lineChart('c' + c.id, cmpSeries(c, list), E.hor, 760)}</div>
+        <div class="wpanel" style="padding:16px 15px;margin-top:14px">${cmpTable(c, list)}</div></div>
+      <div><div class="aibox"><span class="spark">✦ AI-resumé af scenarierne</span><ul class="ai-list">${ai.map(a => `<li>${a[0]}<br><span class="src">${a[1]}</span></li>`).join('')}</ul></div>
+        <div class="wpanel" style="padding:16px 15px;margin-top:14px"><div class="wsec" style="padding:0"><h5>Præsentér for politikerne</h5>
+          ${sent ? `<p style="margin:0 0 12px;line-height:1.5"><span class="okc" style="display:inline-grid;margin-right:6px">✓</span>Sendt til <b>${meeting(sent.m).name} ${meeting(sent.m).date}</b>, punkt ${sent.n}.</p>
+            <button class="btn btn-p" onclick="go('#/moede/${sent.m}/${sent.n}')">Åbn i Prepare</button>`
+          : `<p class="sub" style="margin:0 0 12px;font-size:14px;line-height:1.5">Send sammenligningen til en dagsorden. Den vises med graf, tabel og AI-resumé på punktet, så byrådsmedlemmerne kan forberede sig og stille spørgsmål.</p>
+            <button class="btn btn-p" onclick="sendOpen('${c.id}')">Send til dagsorden</button>`}</div></div></div></div>`
+    : `<div class="wpanel" style="margin-top:14px"><div class="wsec">Vælg mindst ét scenarie.</div></div>`}`;
+}
+function cmpTog(cid, sid) {
+  const a = E.cmp[cid];
+  if (a.includes(sid)) E.cmp[cid] = a.filter(x => x !== sid);
+  else if (a.length >= 3) { toast('Du kan sammenligne op til tre scenarier'); return; }
+  else E.cmp[cid] = [...a, sid];
+  render();
+}
+
+/* send til dagsorden → nyt punkt i Prepare */
+function sendOpen(cid) { const c = ecase(cid); S.modal = { send: cid, mtg: 'by', title: c.n + ' – økonomiske scenarier', rec: cmpList(c)[0].id }; render(); }
+function sendModal() {
+  const m = S.modal, c = ecase(m.send), list = cmpList(c);
+  return `<div class="modal" onclick="if(event.target===this){S.modal=null;render()}"><div class="box xmodal">
+    <div class="mh">Send til dagsorden<button onclick="S.modal=null;render()" aria-label="Luk">×</button></div>
+    <div class="mb"><div class="xstep"><h5>Møde</h5>${['by', 'ou'].map(id => { const mt = meeting(id); return `<label class="xchk"><input type="radio" name="mt" ${m.mtg === id ? 'checked' : ''} onchange="S.modal.mtg='${id}'"><span><b>${mt.name}</b><br><span class="sub">${mt.date} · ${mt.time} · ${mt.items.length} punkter</span></span></label>`; }).join('')}</div>
+      <div class="xstep"><h5>Nyt punkt</h5><label class="ef"><span>Titel</span><input value="${esc(m.title)}" onchange="S.modal.title=this.value"></label>
+        <label class="ef"><span>Forvaltningen anbefaler</span><select onchange="S.modal.rec=this.value">${list.map(s => `<option value="${s.id}" ${m.rec === s.id ? 'selected' : ''}>Scenarie ${s.id}: ${esc(s.n)}</option>`).join('')}<option value="" ${!m.rec ? 'selected' : ''}>Ingen anbefaling – til drøftelse</option></select></label></div>
+      <div class="xstep"><h5>Med på punktet</h5><ul class="xfeat">${['Sammenligning af scenarie ' + list.map(s => s.id).join(', ') + ' med graf og tabel', 'AI-resumé med kildehenvisninger', 'Bilag: Scenarieanalyse (PDF) og bygningsdata', 'Byrådsmedlemmer får læseadgang til scenarierne'].map(f => `<li>${chk}<span>${f}</span></li>`).join('')}</ul></div>
+      <div class="row" style="gap:10px;justify-content:flex-end"><button class="btn btn-o" onclick="S.modal=null;render()">Annullér</button><button class="btn btn-p" onclick="sendDo()">Opret punkt</button></div></div></div></div>`;
+}
+function sendDo() {
+  const m = S.modal, c = ecase(m.send), list = cmpList(c), mt = meeting(m.mtg), rec = escen(m.rec);
+  const ai = aiCompare(c, list), b = caseBase(c), rs = list.map(s => ({ s, r: calc(s) }));
+  const it = {
+    t: m.title, type: rec ? 'Beslutningssag' : 'Drøftelsessag', pages: 16,
+    ind: rec ? [`at forvaltningen arbejder videre med scenarie ${rec.id}: ${rec.n},`, 'at der udarbejdes et anlægsforslag til budget 2028.'] : ['at scenarierne drøftes,', 'at forvaltningen på baggrund af drøftelsen kommer med en indstilling.'],
+    desc: [c.desc || ('Sagen omfatter ' + b.bs.map(x => x.n).join(' og ') + '.'),
+      `Ejendomscenteret har udarbejdet ${list.length} økonomiske scenarier, som sammenlignes med at fortsætte som nu. Bygningerne har i dag en samlet drift på ${mio(b.drift)} om året og et vedligeholdelsesefterslæb på ${mio(b.eft, 0)}.`],
+    econ: rs.map(x => `Scenarie ${x.s.id}: anlæg ${mio(x.s.anlaeg, 0)}, nutidsværdi over ${E.hor} år ${mio(x.r.npvS, 0)}.`).join(' ') + ` Fortsæt som nu: ${mio(rs[0].r.npvB, 0)}.`,
+    bilag: [['Scenarieanalyse: ' + c.n, 12], ['Bygningsdata (BBR, økonomi og tilstand)', 4]],
+    sum: ai.slice(0, 4),
+    qa: [{ q: 'Hvad koster det at fortsætte som nu?', a: `Over ${E.hor} år koster det ${mio(rs[0].r.totB, 0)} i faste priser, svarende til en nutidsværdi på ${mio(rs[0].r.npvB, 0)}. Heri indgår at indhente efterslæbet på ${mio(b.eft, 0)}.`, s: ['Bilag 1, s. 4'] },
+      { q: 'Hvilket scenarie er billigst på lang sigt?', a: ai[0][0].replace(/<\/?b>/g, ''), s: ['Bilag 1, s. 7'] },
+      { q: 'Hvad er usikkerhederne?', a: 'Anlægssummerne er overslag på baggrund af m²-priser og har en usikkerhed på ±15 %. Salgsindtægterne afhænger af lokalplan og markedet.', s: ['Bilag 1, s. 11'] }],
+    comments: [], vote: [21, 4, 2], decision: rec ? `Byrådet besluttede, at forvaltningen arbejder videre med scenarie ${rec.id}: ${rec.n}.` : 'Scenarierne blev drøftet.',
+    actions: rec ? [['XF', 't-blue', 'Opgave: Anlægsforslag – ' + rec.n, 'Til Ejendomscenteret · frist 1. april 2028', 'XFlow'], ['PD', 't-violet', 'Milepæl: Budget 2028', 'Årshjul · august 2027', 'Plandisc']] : [],
+    scen: { c: c.id, ids: list.map(s => s.id) }
+  };
+  mt.items.push(it);
+  const n = mt.items.length; S.comments[key(mt.id, n)] = [];
+  E.sent[c.id] = { m: mt.id, n }; S.modal = null; render(); toast('Punkt ' + n + ' er oprettet på dagsordenen for ' + mt.name);
+}
+
+/* vises på dagsordenspunktet i Forbered */
+function scenEmbed(sc) {
+  const c = ecase(sc.c); if (!c) return '';
+  const list = sc.ids.map(escen).filter(Boolean);
+  return `<h4>Scenarier fra Ejendomsøkonomi:</h4><div class="embed">${lineChart('p' + c.id, cmpSeries(c, list), E.hor, 520)}${cmpTable(c, list, true)}
+    <a class="elink" onclick="go('#/ejendomme/sammenlign/${c.id}')">Åbn scenarierne i Ejendomsøkonomi →</a></div>`;
+}
