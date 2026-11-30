@@ -68,6 +68,24 @@ function saveExt() { try { localStorage.setItem('pk-ext', JSON.stringify(S.ext))
 const extOn = id => { const x = EXTENSIONS.find(e => e.id === id); return !!x && (x.status === 'active' || !!S.ext[id]); };
 MEETINGS.forEach(m => m.items.forEach((it, i) => { S.comments[m.id + '-' + (i + 1)] = it.comments.map(c => ({ ...c })); }));
 
+/* mødeforløbet gemmes i browseren (localStorage 'pk-moede'), så det overlever genindlæsning:
+   afstemninger, egne stemmer, godkendte beslutninger og udkast, gemt-status, noter i Live,
+   kommentarer i Forbered samt opgaver oprettet i XFlow/Plandisc. Nulstilles med "Nulstil demo". */
+const S_KEYS = ['votes', 'myVote', 'approved', 'drafts', 'saved', 'notes', 'comments', 'acts', 'sel', 'created'];
+(function loadS() {
+  try {
+    const d = JSON.parse(localStorage.getItem('pk-moede')); if (!d) return;
+    S_KEYS.forEach(k => { if (d[k] !== undefined) S[k] = k === 'comments' ? { ...S.comments, ...d[k] } : d[k]; });
+    // afbrudte forløb (afstemning eller opgaveoprettelse i gang) starter forfra
+    Object.keys(S.votes).forEach(k => { if (S.votes[k] === 'run') delete S.votes[k]; });
+    Object.keys(S.acts).forEach(k => { if (S.acts[k] === 'run') delete S.acts[k]; });
+  } catch (e) { }
+})();
+let sLast = '';
+function saveS() {
+  try { const j = JSON.stringify(Object.fromEntries(S_KEYS.map(k => [k, S[k]]))); if (j !== sLast) { localStorage.setItem('pk-moede', j); sLast = j; } } catch (e) { }
+}
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const key = (m, n) => m + '-' + n;
@@ -128,7 +146,7 @@ function modal() {
     <p style="color:#555">Dette er et eksempel på bilagets indhold i konceptprototypen. I den rigtige løsning vises PDF-dokumentet her med mulighed for overstregning, noter og delte kommentarer.</p>
     <p style="color:#555">${it.desc.join(' ')}</p></div></div></div>`;
 }
-function resetDemo() { try { localStorage.removeItem('pk-ext'); localStorage.removeItem('pk-ejd'); } catch (e) { } location.hash = '#/'; location.reload(); }
+function resetDemo() { try { localStorage.removeItem('pk-ext'); localStorage.removeItem('pk-ejd'); localStorage.removeItem('pk-moede'); } catch (e) { } location.hash = '#/'; location.reload(); }
 
 /* ---------- forside ---------- */
 function vHome() {
@@ -341,7 +359,7 @@ function vLive(r) {
   const qa = it.qa.length ? `<div class="wsec"><h5><span class="spark">✦</span> Spørg ${it.scen ? 'om scenarierne' : 'sagen'}</h5>
     <div class="chips">${it.qa.map((x, i) => `<button class="chip ${S.liveQ[k] === i ? 'on' : ''}" onclick="S.liveQ['${k}']=${i};render()">${x.q}</button>`).join('')}</div>
     ${S.liveQ[k] != null ? `<div class="bub ai"><div class="meta">AI · svar med kilder</div>${it.qa[S.liveQ[k]].a}<br>${srcs(it.qa[S.liveQ[k]].s)}</div>` : ''}</div>` : '';
-  const notes = `<div class="wsec"><h5>Mine noter</h5><textarea class="lnote" rows="4" placeholder="Kun synlige for dig" onchange="S.notes['${k}']=this.value">${esc(S.notes[k] || '')}</textarea></div>`;
+  const notes = `<div class="wsec"><h5>Mine noter</h5><textarea class="lnote" rows="4" placeholder="Kun synlige for dig" oninput="S.notes['${k}']=this.value;saveS()">${esc(S.notes[k] || '')}</textarea></div>`;
   return shell(`<div class="lbar"><span class="L">L</span><b>Live</b><span>${m.name} · ${m.date}</span><span class="sp"></span>
       <button onclick="${n > 1 ? `go('#/live/${m.id}/${n - 1}')` : `toast('Første punkt')`}" aria-label="Forrige punkt">${ic.back}</button><span>Punkt ${n} af ${m.items.length} behandles nu</span>
       <button onclick="${n < m.items.length ? `go('#/live/${m.id}/${n + 1}')` : `toast('Sidste punkt')`}" aria-label="Næste punkt" style="transform:scaleX(-1)">${ic.back}</button>
@@ -490,7 +508,7 @@ function deactModal() {
 
 /* ---------- render ---------- */
 function render() {
-  saveEjd();
+  saveEjd(); saveS();
   const r = route();
   const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd, live: () => vLive(r) };
   $('#app').innerHTML = (views[r.v] || views.home)();
