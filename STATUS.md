@@ -2,7 +2,7 @@
 
 Sidst opdateret: 30.11.2026 (session #2)
 
-**Live:** https://prepare-koncept.netlify.app · **Session-overblik:** Notion-siden "FirstAgenda Session #1"
+**Live:** https://prepare-koncept.netlify.app · **Session-overblik:** Notion-siderne "FirstAgenda Session #1" og "FirstAgenda Session #2"
 
 ## Færdigt
 
