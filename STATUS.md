@@ -14,13 +14,17 @@ Sidst opdateret: 30.11.2026 (session #2)
 | Designsystem | Prepare-farver (`#0071c3`, `#123151`, `#0f6dba`, `#f4f8fb`) og Roboto | [#2](https://github.com/TroelsLange/prepare-koncept/pull/2) |
 | Forbered (`#/moede`) | Samme Prepare-stil: mødeboks, punktliste, hvid værktøjslinje, blå overskrifter, AI-panel med faner | [#3](https://github.com/TroelsLange/prepare-koncept/pull/3) |
 | Indstillinger (`#/indstillinger`) | Ny side med fanen Applikationsudvidelser: Ejendomsøkonomi (kan aktiveres), XFlow og Plandisc (aktive), Borgerinddragelse (kommer snart). Aktivering via dialog med adgang pr. rolle og datakilder; aktiveret app får eget punkt i sidemenuen og kan deaktiveres igen. Indstillinger findes også i profilmenuen (mobil) | session #2 |
-| Ejendomsøkonomi (`#/ejendomme`) | Pladsholder-side for den nye bygherre-applikation (økonomisk scenarieplanlægning for kommunens bygninger) | session #2 |
+| Ejendomsøkonomi – bygninger (`#/ejendomme`) | 11 fiktive bygninger med areal, opførelsesår, stand, energimærke, udnyttelse, drift og efterslæb; nøgletal, filter pr. type og detaljepanel | session #2 |
+| Ejendomsøkonomi – scenarier (`#/ejendomme/scenarier`, `/scenarie/:id`) | Scenarier grupperet i sager (Skolestruktur i Vestby Nord, Fremtidens plejeboliger). Scenariebygger med type (renovér/nybyg/sammenlæg/afhænd), anlæg, byggestart, driftseffekt, salg, CO₂, "Foreslå tal" ud fra bygningsdata, nøgletal (nutidsværdi, forskel, tjent hjem) og graf mod "Fortsæt som nu". Opret, duplikér og slet | session #2 |
+| Ejendomsøkonomi – sammenlign (`#/ejendomme/sammenlign/:sag`) | Op til tre scenarier side om side: graf med hover, tabel med laveste værdier markeret, AI-resumé med kilder, 10/20/30 år og kalkulationsrente. "Send til dagsorden" opretter et nyt punkt (Byrådet eller ØU) med indstilling, bilag, AI-resumé, spørgsmål/svar, beslutning og opgaver; scenarierne vises med graf og tabel på punktet i Forbered | session #2 |
 
 Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningssporing og Årshjul (har fået ny header og sidemenu, men ikke detaljeret restyling).
 
 ## Åbne punkter
 
-- [ ] Byg Ejendomsøkonomi: bygningsoversigt, økonomiske scenarier (renovér/nybyg/sammenlæg/afhænd), sammenligning og "send som bilag" til byrådsmøde
+- [ ] Ejendomsøkonomi: scenarier og sendte punkter gemmes kun i hukommelsen (forsvinder ved genindlæsning)
+- [ ] Ejendomsøkonomi: vis scenarierne under Afvikl/storskærm og i Live
+- [ ] Ejendomsøkonomi: beregningsmodellen er forenklet (faste priser, fast efterslæbsprofil) – kan kalibreres med rigtige nøgletal
 
 - [ ] Verificér live-sitet efter Netlify-deploy (kunne ikke tjekkes fra cloud-containeren)
 - [ ] Ret Forbered-visningen helt ind efter et skærmbillede af Prepares egen deltagervisning
@@ -30,3 +34,5 @@ Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningsspori
 ## Sådan testes
 
 Åbn `index.html` i en browser. Tjek mindst 1440px, 1120px og 390px (mobil). Demo-forløb: Overblik → Forbered (ØU punkt 3) → Live → Afvikl → Næste skridt → Beslutningssporing.
+
+Demo af Ejendomsøkonomi: Indstillinger → Applikationsudvidelser → Aktivér Ejendomsøkonomi → Bygninger (vælg Nordskolen) → Scenarier → Redigér B → Sammenlign og præsentér → Send til dagsorden → Åbn i Prepare.

@@ -175,3 +175,43 @@ const EXTENSIONS = [
   { id: 'borger', name: 'Borgerinddragelse', vendor: 'Visma Public Technologies', logo: 'BI', color: '#9aa5b1', status: 'soon',
     desc: 'Høringer og borgerinput knyttet direkte til dagsordenspunkter.' }
 ];
+
+/* ---------- Ejendomsøkonomi ----------
+   Bygninger ejet af Vestby Kommune. Beløb i mio. kr. (faste priser). stand: 1 God · 2 Middel · 3 Dårlig.
+   drift = årlige drifts- og vedligeholdelsesudgifter · eft = vedligeholdelsesefterslæb · udn = udnyttelse af kapacitet i % */
+const BUILDINGS = [
+  { id: 'nord', n: 'Nordskolen', type: 'Skole', addr: 'Skolevej 4', m2: 6800, year: 1962, stand: 3, energi: 'E', udn: 58, drift: 7.1, eft: 48, cap: '410 af 700 elever' },
+  { id: 'bakke', n: 'Bakkeskolen', type: 'Skole', addr: 'Bakkedraget 12', m2: 5200, year: 1971, stand: 2, energi: 'D', udn: 64, drift: 5.4, eft: 22, cap: '330 af 520 elever' },
+  { id: 'aaskov', n: 'Åskov Skole', type: 'Skole', addr: 'Åvej 30', m2: 7400, year: 2004, stand: 1, energi: 'B', udn: 91, drift: 5.9, eft: 4, cap: '680 af 750 elever' },
+  { id: 'solgaard', n: 'Plejecenter Solgården', type: 'Plejecenter', addr: 'Solsikkevej 2', m2: 4900, year: 1978, stand: 3, energi: 'E', udn: 96, drift: 4.6, eft: 31, cap: '48 af 50 boliger' },
+  { id: 'engly', n: 'Plejecenter Engly', type: 'Plejecenter', addr: 'Englyvej 9', m2: 3600, year: 1989, stand: 2, energi: 'D', udn: 88, drift: 3.2, eft: 12, cap: '35 af 40 boliger' },
+  { id: 'raadhus', n: 'Rådhuset', type: 'Administration', addr: 'Torvet 1', m2: 9100, year: 1974, stand: 2, energi: 'D', udn: 72, drift: 8.3, eft: 26, cap: '420 arbejdspladser' },
+  { id: 'hallen', n: 'Vestby Hallen', type: 'Idræt', addr: 'Idrætsvej 5', m2: 4200, year: 1983, stand: 2, energi: 'D', udn: 80, drift: 2.6, eft: 14, cap: '2 haller' },
+  { id: 'mariehoj', n: 'Børnehuset Mariehøj', type: 'Dagtilbud', addr: 'Mariehøj 3', m2: 1100, year: 1968, stand: 3, energi: 'F', udn: 70, drift: 1.1, eft: 9, cap: '62 af 88 børn' },
+  { id: 'kilden', n: 'Børnehuset Kilden', type: 'Dagtilbud', addr: 'Kildevej 18', m2: 1400, year: 2015, stand: 1, energi: 'A', udn: 98, drift: 0.9, eft: 0.5, cap: '118 af 120 børn' },
+  { id: 'bibl', n: 'Vestby Bibliotek', type: 'Kultur', addr: 'Torvet 6', m2: 2300, year: 1959, stand: 2, energi: 'E', udn: 65, drift: 1.7, eft: 11, cap: '–' },
+  { id: 'depot', n: 'Materielgården', type: 'Teknik', addr: 'Industrivej 40', m2: 3800, year: 1966, stand: 3, energi: 'F', udn: 50, drift: 1.4, eft: 8, cap: '–' }
+];
+
+/* Sager samler de bygninger, scenarierne handler om. "Fortsæt som nu" beregnes for sagens bygninger. */
+const CASES = [
+  { id: 'skole', n: 'Skolestruktur i Vestby Nord', b: ['nord', 'bakke'],
+    desc: 'Nordskolen og Bakkeskolen ligger 2,4 km fra hinanden og har begge faldende elevtal. Nordskolen har et stort vedligeholdelsesefterslæb, og begge skoler har lav udnyttelse af kapaciteten.' },
+  { id: 'pleje', n: 'Fremtidens plejeboliger', b: ['solgaard', 'engly'],
+    desc: 'Antallet af borgere over 80 år stiger med 38 % frem mod 2035. Solgården er nedslidt og har venteliste, og boligerne lever ikke op til nutidens krav.' }
+];
+
+/* type: renover · nybyg · sammenlaeg · afhaend. anlaeg og salg i mio. kr. eff = ændring i årlig drift efter ibrugtagning (%). co2 = ændring i CO₂-udledning (%) */
+const SCENARIOS = [
+  { id: 'A', c: 'skole', n: 'Renovér begge skoler', type: 'renover', anlaeg: 118, start: 2028, years: 3, eff: -8, salg: 0, salgAar: 2031, co2: -30,
+    note: 'Begge skoler bevares og renoveres. Efterslæbet indhentes, men den lave udnyttelse fortsætter.', by: 'Ejendomscenteret', upd: '24.11.2026' },
+  { id: 'B', c: 'skole', n: 'Ny fælles skole i Vestby Nord', type: 'sammenlaeg', anlaeg: 225, start: 2028, years: 3, eff: -38, salg: 18, salgAar: 2031, co2: -65,
+    note: 'Ny skole på 7.800 m² ved Nordskolen erstatter begge skoler. Bakkeskolens grund sælges til boliger.', by: 'Ejendomscenteret', upd: '26.11.2026' },
+  { id: 'C', c: 'skole', n: 'Renovér Nordskolen, afhænd Bakkeskolen', type: 'afhaend', anlaeg: 96, start: 2028, years: 2, eff: -30, salg: 14, salgAar: 2030, co2: -40,
+    note: 'Nordskolen renoveres og udvides med 1.200 m². Bakkeskolens elever flytter, og bygningen sælges.', by: 'Økonomi', upd: '27.11.2026' },
+  { id: 'D', c: 'pleje', n: 'Nyt plejecenter erstatter Solgården', type: 'nybyg', anlaeg: 168, start: 2029, years: 2, eff: -22, salg: 9, salgAar: 2031, co2: -55,
+    note: 'Nyt plejecenter med 72 boliger. Solgården rives, og grunden sælges.', by: 'Ejendomscenteret', upd: '20.11.2026' },
+  { id: 'E', c: 'pleje', n: 'Renovér og udvid Solgården', type: 'renover', anlaeg: 74, start: 2028, years: 2, eff: -6, salg: 0, salgAar: 2030, co2: -25,
+    note: 'Solgården renoveres og udvides med 12 boliger.', by: 'Ejendomscenteret', upd: '20.11.2026' }
+];
+const SCEN_TYPES = { renover: 'Renovér', nybyg: 'Nybyg', sammenlaeg: 'Sammenlæg', afhaend: 'Afhænd' };
