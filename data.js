@@ -201,17 +201,17 @@ const CASES = [
     desc: 'Antallet af borgere over 80 år stiger med 38 % frem mod 2035. Solgården er nedslidt og har venteliste, og boligerne lever ikke op til nutidens krav.' }
 ];
 
-/* type: renover · nybyg · sammenlaeg · afhaend. newM2 = nyt areal / tilbygning i m². anlaeg og salg i mio. kr. (beregnet med NOGLETAL). eff = ændring i årlig drift efter ibrugtagning (%). co2 = ændring i CO₂-udledning (%) */
+/* type: renover · nybyg · sammenlaeg · afhaend. newM2 = nyt areal / tilbygning i m². cap = kapacitet efter (elever eller boliger). anlaeg og salg i mio. kr. (beregnet med NOGLETAL). eff = ændring i årlig drift efter ibrugtagning (%). co2 = ændring i CO₂-udledning (%) */
 const SCENARIOS = [
-  { id: 'A', c: 'skole', n: 'Renovér begge skoler', type: 'renover', newM2: 0, anlaeg: 149, start: 2028, years: 3, eff: -10, salg: 0, salgAar: 2031, co2: -36,
+  { id: 'A', cap: 1220, c: 'skole', n: 'Renovér begge skoler', type: 'renover', newM2: 0, anlaeg: 149, start: 2028, years: 3, eff: -10, salg: 0, salgAar: 2031, co2: -36,
     note: 'Nordskolen renoveres helt og Bakkeskolen delvist. Efterslæbet indhentes, men den lave udnyttelse fortsætter.', by: 'Ejendomscenteret', upd: '24.11.2026' },
-  { id: 'B', c: 'skole', n: 'Ny fælles skole i Vestby Nord', type: 'sammenlaeg', newM2: 7800, anlaeg: 269, start: 2028, years: 3, eff: -53, salg: 9, salgAar: 2031, co2: -81,
+  { id: 'B', cap: 700, c: 'skole', n: 'Ny fælles skole i Vestby Nord', type: 'sammenlaeg', newM2: 7800, anlaeg: 269, start: 2028, years: 3, eff: -53, salg: 9, salgAar: 2031, co2: -81,
     note: 'Ny skole på 7.800 m² ved Nordskolen erstatter begge skoler. Bakkeskolens grund sælges til boliger.', by: 'Ejendomscenteret', upd: '26.11.2026' },
-  { id: 'C', c: 'skole', n: 'Renovér Nordskolen, afhænd Bakkeskolen', type: 'afhaend', newM2: 1200, anlaeg: 133, start: 2028, years: 2, eff: -42, salg: 14, salgAar: 2030, co2: -61,
+  { id: 'C', cap: 860, c: 'skole', n: 'Renovér Nordskolen, afhænd Bakkeskolen', type: 'afhaend', newM2: 1200, anlaeg: 133, start: 2028, years: 2, eff: -42, salg: 14, salgAar: 2030, co2: -61,
     note: 'Nordskolen renoveres og udvides med 1.200 m². Bakkeskolens elever flytter, og bygningen sælges.', by: 'Økonomi', upd: '27.11.2026' },
-  { id: 'D', c: 'pleje', n: 'Nyt fælles plejecenter', type: 'nybyg', newM2: 7500, anlaeg: 224, start: 2029, years: 2, eff: -28, salg: 2, salgAar: 2031, co2: -75,
+  { id: 'D', cap: 100, c: 'pleje', n: 'Nyt fælles plejecenter', type: 'nybyg', newM2: 7500, anlaeg: 224, start: 2029, years: 2, eff: -28, salg: 2, salgAar: 2031, co2: -75,
     note: 'Nyt plejecenter med 100 boliger erstatter Solgården og Engly (i dag 90 boliger). De gamle bygninger rives.', by: 'Ejendomscenteret', upd: '20.11.2026' },
-  { id: 'E', c: 'pleje', n: 'Renovér og udvid Solgården', type: 'renover', newM2: 900, anlaeg: 129, start: 2028, years: 2, eff: -1, salg: 0, salgAar: 2030, co2: -33,
+  { id: 'E', cap: 102, c: 'pleje', n: 'Renovér og udvid Solgården', type: 'renover', newM2: 900, anlaeg: 129, start: 2028, years: 2, eff: -1, salg: 0, salgAar: 2030, co2: -33,
     note: 'Solgården og Engly renoveres, og Solgården udvides med 12 boliger.', by: 'Ejendomscenteret', upd: '20.11.2026' }
 ];
 const SCEN_TYPES = { renover: 'Renovér', nybyg: 'Nybyg', sammenlaeg: 'Sammenlæg', afhaend: 'Afhænd' };
@@ -233,3 +233,52 @@ const NOGLETAL = {
   co2f: { v: 0.06, u: 'kg CO₂e/kWh', t: 'Udledning pr. kWh (fjernvarme og el)', skon: true, src: 'Skøn for dansk fjernvarme og el 2026' },
   co2pris: { v: 1168, u: 'kr./ton', t: 'CO₂e-pris', src: 'Finansministeriet, nøgletalskatalog juni 2026: CO₂e-pris uden for kvotesektoren 2026' }
 };
+
+/* ---------- Datakilder (dataøkosystem) ----------
+   Simulerede forbindelser til eksterne og interne datakilder. g: off = offentlige grunddata · abo = abonnementer · egen = kommunens egne systemer.
+   feeds = hvilke dele af modellen kilden fodrer (DATA_NODES). ov = nøgletal i NOGLETAL, som kilden overskriver, når den er forbundet. */
+const DATA_NODES = {
+  bygn: 'Bygningsdata', anlaeg: 'Anlægssum', drift: 'Drift og efterslæb', salg: 'Salgsindtægt',
+  co2: 'Energi og CO₂', behov: 'Kapacitet og behov', risiko: 'Klimarisiko', rente: 'Rente og CO₂-pris'
+};
+const DATA_GROUPS = { off: 'Offentlige grunddata', abo: 'Abonnementer', egen: 'Kommunens egne systemer' };
+const DATASOURCES = [
+  { id: 'bbr', g: 'off', n: 'BBR', owner: 'Datafordeleren', on: true, sync: '30.11.2026 06:00', freq: 'Dagligt', feeds: ['bygn'],
+    desc: 'Bygnings- og Boligregistret: areal, opførelsesår og anvendelse for alle kommunens bygninger.', fields: ['Bebygget areal', 'Samlet etageareal', 'Opførelsesår', 'Anvendelseskode', 'Ombygningsår'] },
+  { id: 'vurd', g: 'off', n: 'Ejendomsvurdering', owner: 'Vurderingsstyrelsen via Datafordeleren', on: true, sync: '01.11.2026 06:00', freq: 'Ved ny vurdering', feeds: ['salg'],
+    desc: 'Offentlige grund- og ejendomsværdier. Giver et bedre bud på salgsindtægten, når en bygning eller grund afhændes.', fields: ['Grundværdi', 'Ejendomsværdi', 'Vurderingsår'],
+    ov: { grund: { v: 2100, src: 'Ejendomsvurdering 2024: gennemsnitlig grundværdi for kommunens institutionsgrunde' }, salgBygn: { v: 3100, src: 'Ejendomsvurdering 2024: ejendomsværdi for sammenlignelige institutionsbygninger' } } },
+  { id: 'emo', g: 'off', n: 'Energimærker', owner: 'Energistyrelsen', on: true, sync: '29.11.2026 06:00', freq: 'Ugentligt', feeds: ['co2'],
+    desc: 'Energimærke, beregnet forbrug og forslag til energibesparelser for hver bygning.', fields: ['Energimærke', 'Beregnet varmeforbrug', 'Besparelsesforslag', 'Gyldighed'],
+    ov: { energi: { v: { A: 50, B: 70, C: 110, D: 150, E: 190, F: 240, G: 300 }, src: 'Energimærkedatabasen: beregnet forbrug pr. energimærke for kommunens bygninger' } } },
+  { id: 'plan', g: 'off', n: 'Plandata.dk', owner: 'Statens plandata', on: false, sync: '–', freq: 'Dagligt', feeds: ['salg'],
+    desc: 'Lokalplaner og kommuneplanrammer: hvad en grund må bruges til, og hvor meget der må bygges.', fields: ['Kommuneplanramme', 'Lokalplan', 'Anvendelse', 'Bebyggelsesprocent'] },
+  { id: 'dst', g: 'off', n: 'Danmarks Statistik', owner: 'Danmarks Statistik (Statistikbanken)', on: true, sync: '15.11.2026 08:00', freq: 'Kvartalsvis', feeds: ['anlaeg', 'behov'],
+    desc: 'Befolkningsfremskrivning og byggeomkostningsindeks. Indekset regulerer kvadratmeterpriserne til dagens niveau.', fields: ['Befolkningsfremskrivning', 'Byggeomkostningsindeks', 'Aldersfordeling'] },
+  { id: 'klima', g: 'off', n: 'Klimaatlas', owner: 'DMI', on: true, sync: '01.10.2026 06:00', freq: 'Årligt', feeds: ['risiko'],
+    desc: 'Risiko for skybrud og oversvømmelse frem mod 2050 for hver bygning.', fields: ['Skybrudsrisiko', 'Havvandsstigning', 'Grundvand'] },
+  { id: 'fmnt', g: 'off', n: 'Finansministeriets nøgletal', owner: 'Finansministeriet', on: true, sync: '15.06.2026 08:00', freq: 'To gange om året', feeds: ['rente'],
+    desc: 'Kalkulationsrente og CO₂e-pris til samfundsøkonomiske beregninger.', fields: ['Diskonteringsrente', 'CO₂e-pris', 'Nettoafgiftsfaktor'] },
+  { id: 'molio', g: 'abo', n: 'Molio Prisdata', owner: 'Molio (V&S Prisdata) · kommunens abonnement', on: true, sync: '28.11.2026 02:00', freq: 'Månedligt', feeds: ['anlaeg'],
+    desc: 'Byggebranchens prisdatabase. Erstatter skønnene for nybyggeri og nedrivning med aktuelle priser pr. bygningstype.', fields: ['Pris pr. m² efter bygningstype', 'Regionale tillæg', 'Nedrivning og sanering'],
+    ov: { nybygSkole: { v: 34200, src: 'Molio Prisdata nov. 2026: skole, nybyggeri, provins (simuleret)' }, nedriv: { v: 950, src: 'Molio Prisdata nov. 2026: nedrivning inkl. miljøsanering (simuleret)' } } },
+  { id: 'prognose', g: 'abo', n: 'Skole- og ældreprognose', owner: 'Ekstern rådgiver · kommunens abonnement', on: true, sync: '10.11.2026 09:00', freq: 'Årligt', feeds: ['behov'],
+    desc: 'Elevtal pr. skoledistrikt og antal ældre pr. plejedistrikt de næste 15 år. Viser, hvor meget kapacitet der er brug for.', fields: ['Elevtal pr. skole og årgang', 'Borgere 80+ pr. distrikt', 'Behov for plejeboliger'] },
+  { id: 'resights', g: 'abo', n: 'Ejendomsmarkedsdata', owner: 'Kommercielt ejendomsdata-abonnement', on: false, sync: '–', freq: 'Dagligt', feeds: ['salg'],
+    desc: 'Handelspriser og markedsdata for sammenlignelige ejendomme i området.', fields: ['Handelspriser', 'Liggetider', 'Sammenlignelige salg'] },
+  { id: 'oko', g: 'egen', n: 'Økonomisystem', owner: 'Vestby Kommune', on: true, sync: '30.11.2026 05:00', freq: 'Dagligt', feeds: ['drift'],
+    desc: 'Faktiske drifts- og vedligeholdelsesudgifter pr. bygning fra regnskabet.', fields: ['Driftsudgifter pr. bygning', 'Forbrugsudgifter', 'Rengøring'] },
+  { id: 'fmsys', g: 'egen', n: 'FM- og vedligeholdelsessystem', owner: 'Vestby Kommune · Ejendomscenteret', on: true, sync: '29.11.2026 22:00', freq: 'Dagligt', feeds: ['drift', 'bygn'],
+    desc: 'Tilstandsvurderinger og vedligeholdelsesplaner. Giver stand og vedligeholdelsesefterslæb.', fields: ['Tilstandskarakter', 'Vedligeholdelsesplan', 'Efterslæb'] },
+  { id: 'forbrug', g: 'egen', n: 'Forbrugsdata', owner: 'Eloverblik og forsyningsselskab', on: false, sync: '–', freq: 'Timevis', feeds: ['co2', 'drift'],
+    desc: 'Målt el- og varmeforbrug i stedet for beregnet forbrug ud fra energimærket.', fields: ['Elforbrug pr. time', 'Fjernvarmeforbrug', 'Vandforbrug'] }
+];
+/* fra Skole- og ældreprognosen: behov pr. år 2026–2040 for sagens bygninger */
+const PROGNOSE = {
+  skole: { t: 'Elevtal i Nordskolen og Bakkeskolen', unit: 'elever', capNow: 1220, data: [740, 728, 715, 702, 690, 676, 664, 652, 643, 636, 629, 623, 618, 614, 610] },
+  pleje: { t: 'Behov for plejeboliger (Solgården og Engly)', unit: 'boliger', capNow: 90, data: [86, 88, 90, 93, 95, 98, 101, 103, 105, 108, 110, 112, 114, 116, 118] }
+};
+/* fra Klimaatlas: skybrudsrisiko pr. bygning */
+const KLIMARISIKO = { nord: 'Middel', bakke: 'Lav', aaskov: 'Lav', solgaard: 'Høj', engly: 'Lav', raadhus: 'Middel', hallen: 'Høj', mariehoj: 'Lav', kilden: 'Lav', bibl: 'Middel', depot: 'Høj' };
+/* fra Plandata.dk: planforhold for grunde, der kan sælges */
+const PLANFORHOLD = { bakke: 'Kommuneplanramme til boliger (åben-lav), bebyggelsesprocent 30', solgaard: 'Lokalplan til offentlige formål – kræver ny lokalplan før salg', engly: 'Kommuneplanramme til boliger (tæt-lav), bebyggelsesprocent 40', nord: 'Lokalplan til offentlige formål' };
