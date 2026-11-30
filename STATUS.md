@@ -17,13 +17,14 @@ Sidst opdateret: 30.11.2026 (session #2)
 | Ejendomsøkonomi – bygninger (`#/ejendomme`) | 11 fiktive bygninger med areal, opførelsesår, stand, energimærke, udnyttelse, drift og efterslæb; nøgletal, filter pr. type og detaljepanel | session #2 |
 | Ejendomsøkonomi – scenarier (`#/ejendomme/scenarier`, `/scenarie/:id`) | Scenarier grupperet i sager (Skolestruktur i Vestby Nord, Fremtidens plejeboliger). Scenariebygger med type (renovér/nybyg/sammenlæg/afhænd), anlæg, byggestart, driftseffekt, salg, CO₂, "Foreslå tal" ud fra bygningsdata, nøgletal (nutidsværdi, forskel, tjent hjem) og graf mod "Fortsæt som nu". Opret, duplikér og slet | session #2 |
 | Ejendomsøkonomi – sammenlign (`#/ejendomme/sammenlign/:sag`) | Op til tre scenarier side om side: graf med hover, tabel med laveste værdier markeret, AI-resumé med kilder, 10/20/30 år og kalkulationsrente. "Send til dagsorden" opretter et nyt punkt (Byrådet eller ØU) med indstilling, bilag, AI-resumé, spørgsmål/svar, beslutning og opgaver; scenarierne vises med graf og tabel på punktet i Forbered | session #2 |
+| Afvikl – storskærm | "Vis på storskærm" viser punktet som mødesalen ser det (16:9): titel, indstilling/beslutning og afstemningsresultat; ← → skifter punkt, Esc afslutter. På punkter fra Ejendomsøkonomi viser Afvikl en sektion med scenarierne, og storskærmen viser graf, AI-hovedpunkter og tabel – eller ét scenarie i fokus med nøgletal | session #2 |
 
 Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningssporing og Årshjul (har fået ny header og sidemenu, men ikke detaljeret restyling).
 
 ## Åbne punkter
 
 - [ ] Ejendomsøkonomi: scenarier og sendte punkter gemmes kun i hukommelsen (forsvinder ved genindlæsning)
-- [ ] Ejendomsøkonomi: vis scenarierne under Afvikl/storskærm og i Live
+- [ ] Ejendomsøkonomi: vis scenarierne i Live (mødedeltagernes visning)
 - [ ] Ejendomsøkonomi: beregningsmodellen er forenklet (faste priser, fast efterslæbsprofil) – kan kalibreres med rigtige nøgletal
 
 - [ ] Verificér live-sitet efter Netlify-deploy (kunne ikke tjekkes fra cloud-containeren)
@@ -35,4 +36,4 @@ Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningsspori
 
 Åbn `index.html` i en browser. Tjek mindst 1440px, 1120px og 390px (mobil). Demo-forløb: Overblik → Forbered (ØU punkt 3) → Live → Afvikl → Næste skridt → Beslutningssporing.
 
-Demo af Ejendomsøkonomi: Indstillinger → Applikationsudvidelser → Aktivér Ejendomsøkonomi → Bygninger (vælg Nordskolen) → Scenarier → Redigér B → Sammenlign og præsentér → Send til dagsorden → Åbn i Prepare.
+Demo af Ejendomsøkonomi: Indstillinger → Applikationsudvidelser → Aktivér Ejendomsøkonomi → Bygninger (vælg Nordskolen) → Scenarier → Redigér B → Sammenlign og præsentér → Send til dagsorden → Åbn i Prepare → Afvikl (Byrådet, punkt 4) → Vis scenarier på storskærm.

@@ -98,7 +98,7 @@ function shell(inner, active) {
   </header>
   <nav class="rail">${rail.map(r => `<button class="${active === r[0] ? 'on' : ''}" onclick="go('${r[1]}')" aria-label="${r[3]}">${r[2]}<span class="tip">${r[3]}</span></button>`).join('')}
     <button class="hide-m ${active === 'indstillinger' ? 'on' : ''}" onclick="go('#/indstillinger')" aria-label="Indstillinger">${fi.gear}<span class="tip">Indstillinger</span></button></nav>
-  <main>${inner}</main>${menus()}${modal()}`;
+  <main>${inner}</main>${S.big && active === 'afvikl' ? bigScreen(route()) : ''}${menus()}${modal()}`;
 }
 function menus() {
   if (S.menu === 'bell') return `<div class="menu-pop"><div class="hd"><b>Notifikationer</b></div>
@@ -268,7 +268,7 @@ function vAfvikl(r) {
   const tabs = `<div class="wtabs"><button class="${S.wtab === 'afvikl' ? 'on' : ''}" onclick="S.wtab='afvikl';render()">AFVIKL <span class="livebadge">● Live</span></button><button class="${S.wtab === 'referat' ? 'on' : ''}" onclick="S.wtab='referat';render()">REFERAT ${done === m.items.length ? `<span class="tchk">${chk}</span>` : `<span class="tgear">${fi.gear}</span>`}</button></div>
     <div class="wtabpane"><a class="laes" onclick="go('#/moede/${m.id}/${n}')">Læs ${ext}</a>
       ${S.wtab === 'afvikl'
-        ? `<button class="btn btn-o" onclick="toast('Afstemning og punkt vises på storskærmen')">Vis på storskærm</button><span class="sp"></span><button class="btn btn-p" onclick="S.wtab='referat';render()">Gå til referat</button>`
+        ? `<button class="btn btn-o" onclick="bigOpen()">Vis på storskærm</button><span class="sp"></span><button class="btn btn-p" onclick="S.wtab='referat';render()">Gå til referat</button>`
         : `<button class="btn btn-o" onclick="toast('Referatet er sendt til gennemlæsning')">Send til gennemlæsning</button><span class="sp"></span><button class="btn btn-p" onclick="toast('${done} af ${m.items.length} beslutninger godkendt – frigivelse er ikke en del af konceptet')">Gå til frigivelse</button>`}</div>`;
   const list = `<div><button class="sortbtn" onclick="toast('Sortering af punkter – ikke en del af konceptet')">${sortI} Sortér</button><div class="alist">${m.items.map((x, i) => { const kk = key(m.id, i + 1), cur = n === i + 1 && S.wtab === 'afvikl';
     return `<div class="aitem ${cur ? 'on' : ''}" onclick="S.wtab='afvikl';S.editing=false;go('#/afvikl/${m.id}/${i + 1}')"><span class="st">${S.approved[kk] ? `<span class="okc">${chk}</span>` : fi.pen}</span>
@@ -278,6 +278,24 @@ function vAfvikl(r) {
   const right = S.wtab === 'referat' ? referat(m) : decisionPanel(m, n, it, k);
   const save = `<div class="savebox ${S.saved ? 'dirty' : ''}"><div><b>${S.saved ? 'Ændringer gemt' : 'Ingen ændringer'}</b><small>Sidst opdateret : ${S.saved || m.date.slice(0, 6) + '2026 - 15:16'}</small></div><span>${chk}</span></div>`;
   return shell(`<div class="pad">${meetHead(m, tabs)}<div class="cols">${list}${right}</div></div>${save}`, 'afvikl');
+}
+/* storskærm: det, mødesalen ser, mens sekretariatet afvikler punktet */
+function bigOpen(focus) { S.big = { focus: focus || null }; render(); }
+function bigScreen(r) {
+  const { m, n, it, k } = r, v = S.votes[k];
+  const voteBox = it.vote && v === 'done' ? `<div class="bvote"><div><b>${it.vote[0]}</b>For</div><div><b>${it.vote[1]}</b>Imod</div><div><b>${it.vote[2]}</b>Undlod</div><span class="tag ${it.vote[0] > it.vote[1] ? 't-green' : 't-red'}">${it.vote[0] > it.vote[1] ? 'Vedtaget' : 'Forkastet'}</span></div>`
+    : it.vote && v === 'run' ? `<div class="bvote"><span class="spinner"></span> Afstemning i gang…</div>` : '';
+  const body = it.lock ? `<div class="bempty">${fi.lock}<h2>Lukket punkt</h2><p>Behandles for lukkede døre.</p></div>`
+    : it.scen ? scenBig(it.scen)
+    : `<div class="bind"><h4>Indstilling</h4><ol>${it.ind.map(x => `<li>${x}</li>`).join('')}</ol>${S.approved[k] ? `<h4>Beslutning</h4><p class="bdec">${S.drafts[k] || it.decision}</p>` : ''}</div>`;
+  return `<div class="bigscr" role="dialog" aria-label="Storskærm"><div class="bscreen">
+    <div class="bhead"><span class="blive">● Live</span><span>${m.name} · ${m.date}</span><span class="sp"></span><span>Punkt ${n} af ${m.items.length}</span></div>
+    <div class="btitle"><span class="ncirc">${n}</span><h1>${it.t}</h1>${voteBox}</div>
+    <div class="bbody">${body}</div></div>
+    <div class="bctl"><button onclick="${n > 1 ? `go('#/afvikl/${m.id}/${n - 1}')` : `toast('Første punkt')`}" aria-label="Forrige punkt">${ic.back}</button>
+      <span>Storskærm · styres fra Afvikl · ← → skifter punkt</span>
+      <button onclick="${n < m.items.length ? `go('#/afvikl/${m.id}/${n + 1}')` : `toast('Sidste punkt')`}" aria-label="Næste punkt" style="transform:scaleX(-1)">${ic.back}</button>
+      <button class="bx" onclick="S.big=null;render()">Afslut storskærm</button></div></div>`;
 }
 function decisionPanel(m, n, it, k) {
   const v = S.votes[k];
@@ -296,7 +314,8 @@ function decisionPanel(m, n, it, k) {
       : `<div class="draft" style="color:var(--muted)"><span class="typing"><i></i><i></i><i></i></span> AI lytter til mødet og skriver med…</div>`}</div>`;
   const bil = `<div class="wsec"><h5>Bilag</h5>${it.bilag.length ? `<div class="bilist">${it.bilag.map((b, i) => `<button onclick="openBilag(${i})">${ic.pdf}${b[0]}${b[1] ? `<small>${b[1]} sider</small>` : ''}</button>`).join('')}</div>` : ''}
     <div class="drop" onclick="toast('Upload af bilag – ikke en del af konceptet')">${fi.cloud}Drag/drop dine filer eller klik her for at uploade din(e) filer</div></div>`;
-  return `<div class="wpanel"><div class="wh"><b>${n}.</b>${it.t}</div>${it.lock ? `<div class="wsec"><p>Lukket punkt – behandles for lukkede døre. Beslutningen fremgår kun af den lukkede beslutningsprotokol.</p></div>` : ''}${vote}${ai}${bil}</div>`;
+  const scen = it.scen ? scenAfvikl(it.scen) : '';
+  return `<div class="wpanel"><div class="wh"><b>${n}.</b>${it.t}</div>${it.lock ? `<div class="wsec"><p>Lukket punkt – behandles for lukkede døre. Beslutningen fremgår kun af den lukkede beslutningsprotokol.</p></div>` : ''}${scen}${vote}${ai}${bil}</div>`;
 }
 function startVote(k) { S.votes[k] = 'run'; render(); setTimeout(() => { S.votes[k] = 'done'; render(); }, 1600); }
 function saveDraft(k) { const d = $('#draft'); if (d) S.drafts[k] = d.innerHTML; S.editing = false; stamp(); render(); toast('Udkast gemt'); }
@@ -451,6 +470,14 @@ function render() {
   const on = document.querySelector('.side .scard.on'); if (on && window.innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul', indstillinger: 'Indstillinger', ejendomme: 'Ejendomsøkonomi' }[r.v] || 'Overblik');
 }
-window.addEventListener('hashchange', () => { S.menu = null; S.modal = null; S.editing = false; render(); const mn = $('main'); if (mn) mn.scrollTop = 0; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.modal || S.menu)) { S.modal = null; S.menu = null; render(); } });
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/afvikl')) S.big = null; else if (S.big) S.big.focus = null; S.menu = null; S.modal = null; S.editing = false; render(); const mn = $('main'); if (mn) mn.scrollTop = 0; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && (S.modal || S.menu)) { S.modal = null; S.menu = null; render(); return; }
+  if (S.big && location.hash.startsWith('#/afvikl')) {
+    const r = route();
+    if (e.key === 'Escape') { S.big = null; render(); }
+    else if (e.key === 'ArrowRight' && r.n < r.m.items.length) go('#/afvikl/' + r.m.id + '/' + (r.n + 1));
+    else if (e.key === 'ArrowLeft' && r.n > 1) go('#/afvikl/' + r.m.id + '/' + (r.n - 1));
+  }
+});
 render();
