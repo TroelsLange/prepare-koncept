@@ -153,7 +153,7 @@ const WHEEL = [
   { m: 11, t: 'Byrådet 16. dec.', c: '#1777cf', go: 'by' }
 ];
 
-/* Applikationsudvidelser under Indstillinger. status: 'active' (altid slået til), 'available' (kan aktiveres), 'soon' (kommer senere) */
+/* Applikationsudvidelser under Indstillinger. img = officielt logo i repoet (mangler filen, vises bogstavmærket logo/color). status: 'active' (altid slået til), 'available' (kan aktiveres), 'soon' (kommer senere) */
 const EXTENSIONS = [
   { id: 'ejd', name: 'Ejendomsøkonomi', vendor: 'Visma Public Technologies', logo: 'EØ', color: '#0f6dba', status: 'available', isNew: true,
     route: '#/ejendomme', tip: 'Ejendomsøkonomi',
@@ -168,9 +168,9 @@ const EXTENSIONS = [
     sources: [['bbr', 'Bygnings- og Boligregistret (BBR)', 'Areal, opførelsesår og anvendelse', true],
       ['oko', 'Økonomisystem', 'Faktiske drifts- og vedligeholdelsesudgifter', true],
       ['tilst', 'Tilstandsrapporter', 'Uploades manuelt som PDF', false]] },
-  { id: 'xflow', name: 'XFlow', vendor: 'Visma Public Technologies', logo: 'XF', color: '#2fa84f', status: 'active',
+  { id: 'xflow', name: 'XFlow', vendor: 'Visma Public Technologies', logo: 'XF', img: 'logo-xflow.png', color: '#2fa84f', status: 'active',
     desc: 'Beslutninger bliver til opgaver og sagsgange i XFlow, og fremdriften vises under Beslutninger.' },
-  { id: 'plandisc', name: 'Plandisc', vendor: 'Visma Public Technologies', logo: 'PD', color: '#7a5af5', status: 'active',
+  { id: 'plandisc', name: 'Plandisc', vendor: 'Visma Public Technologies', logo: 'PD', img: 'logo-plandisc.png', color: '#7a5af5', status: 'active',
     desc: 'Møder, budgetproces og afrapporteringer synkroniseres med kommunens årshjul.' },
   { id: 'borger', name: 'Borgerinddragelse', vendor: 'Visma Public Technologies', logo: 'BI', color: '#9aa5b1', status: 'soon',
     desc: 'Høringer og borgerinput knyttet direkte til dagsordenspunkter.' }

@@ -9,6 +9,7 @@ Klikbar browserprototype af en fornyet FirstAgenda Prepare med AI og samarbejde 
 - `ejendom.js` – applikationsudvidelsen Ejendomsøkonomi (bygningsoversigt, scenariebygger, sammenligning, "send til dagsorden"). Tilstand i `E` (scenarier, sager og sendte punkter gemmes i `localStorage` under `pk-ejd` ved hver `render()` og nulstilles med "Nulstil demo"), økonomiberegning i `calc()`, graf i `lineChart()`. Indlæses før `app.js`.
 - `app.js` – hash-router og visninger. Tilstand i objektet `S`; mødeforløbet (`S_KEYS`: afstemninger, beslutninger, udkast, noter, kommentarer, opgaver) gemmes i `localStorage` under `pk-moede` ved hver `render()`. `render()` tegner hele appen igen. Ikoner: `ic` (stregikoner) og `fi` (fyldte ikoner i FirstAgenda-stil, bruges i sidemenu, mødeboks og runde knapper).
 - `logo.png` – officielt FirstAgenda Prepare-logo med ordmærke. Mangler filen, vises et neutralt "P"-mærke med teksten "FirstAgenda Prepare".
+- `logo-xflow.png`, `logo-plandisc.png` – officielle logoer til XFlow og Plandisc under Indstillinger → Applikationsudvidelser (`img` i `EXTENSIONS`). Mangler filen, vises bogstavmærket.
 - `STATUS.md` – hvad der er lavet, og hvad der mangler. Opdatér den, når du afslutter en arbejdsopgave.
 
 ## Ruter

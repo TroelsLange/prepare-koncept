@@ -441,7 +441,10 @@ function vAarshjul() {
 }
 
 /* ---------- indstillinger og applikationsudvidelser ---------- */
-const extLogo = x => `<span class="xlogo" style="background:${x.color}">${x.logo}</span>`;
+const extMark = x => `<span class="xlogo" style="background:${x.color}">${x.logo}</span>`;
+/* officielt logo hvis filen findes (x.img), ellers bogstavmærke – samme princip som logo.png i headeren */
+const extLogo = (x, big) => x.img && !extLogo.miss[x.id] ? `<span class="xlogo ximg ${big ? 'big' : ''}"><img src="${x.img}" alt="${x.name}" onerror="extLogo.miss['${x.id}']=1;this.parentNode.outerHTML=extMark(EXTENSIONS.find(e=>e.id==='${x.id}'))"></span>` : extMark(x);
+extLogo.miss = {};
 function vSettings() {
   const tabs = [['gen', 'Generelt'], ['brug', 'Brugere og roller'], ['apps', 'Applikationsudvidelser']];
   const pane = S.setTab === 'apps' ? `<div class="wsec"><h5>Applikationsudvidelser</h5>
@@ -461,7 +464,7 @@ function extCard(x) {
     : x.status === 'active' ? `<button class="btn btn-o" onclick="toast('${x.name} er en fast del af Prepare 2027')">Konfigurér</button>`
     : on ? `<button class="btn btn-o" onclick="extDeactivate('${x.id}')">Deaktivér</button><button class="btn btn-p" onclick="go('${x.route}')">Åbn</button>`
     : `<button class="btn btn-o" onclick="extOpen('${x.id}',true)">Læs mere</button><button class="btn btn-p" onclick="extOpen('${x.id}')">Aktivér</button>`;
-  return `<div class="xcard ${on ? 'on' : ''} ${x.status === 'soon' ? 'soon' : ''}">${extLogo(x)}
+  return `<div class="xcard ${on ? 'on' : ''} ${x.status === 'soon' ? 'soon' : ''}"><span class="xslot">${extLogo(x, true)}</span>
     <div class="xinfo"><div class="xname"><b>${x.name}</b>${x.isNew && !on ? '<span class="tag t-violet">Ny</span>' : ''}${state}</div>
       <div class="sub">${x.vendor}</div><p>${x.desc}</p>
       ${on && x.roles ? `<div class="sub">Adgang: ${x.roles.filter(r => S.ext[x.id].roles.includes(r[0])).map(r => r[1]).join(' · ')}</div>` : ''}</div>
