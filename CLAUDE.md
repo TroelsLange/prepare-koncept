@@ -5,7 +5,7 @@ Klikbar browserprototype af en fornyet FirstAgenda Prepare med AI og samarbejde 
 ## Struktur
 - `index.html` – skal, indlæser styles og scripts. Ingen build-trin. Eneste eksterne ressource er Roboto fra Google Fonts (falder tilbage til systemskrift).
 - `styles.css` – al styling. Farver som CSS-variabler i `:root` (Prepare-blå `--blue` #0071c3, navy `--navy` #123151, link/overskrift `--link` #0f6dba, baggrund `--bg` #f4f8fb, Live-gradient `--live1/--live2`). Responsivt under 900px (rail bliver bundmenu).
-- `data.js` – alt indhold: `MEETINGS` (møder → punkter med indstilling, beskrivelse, bilag, AI-resumé `sum`, spørgsmål/svar `qa`, kommentarer, afstemning `vote`, beslutningsudkast `decision`, opgaver `actions`), `TRACK` (beslutningssporing), `MEMORY` (kommunens hukommelse), `WHEEL` (årshjul).
+- `data.js` – alt indhold: `MEETINGS` (møder → punkter med indstilling, beskrivelse, bilag, AI-resumé `sum`, spørgsmål/svar `qa`, kommentarer, afstemning `vote`, beslutningsudkast `decision`, opgaver `actions`), `TRACK` (beslutningssporing), `MEMORY` (kommunens hukommelse), `WHEEL` (årshjul), `EXTENSIONS` (applikationsudvidelser under Indstillinger; aktiverede gemmes i `localStorage` under `pk-ext` og nulstilles med "Nulstil demo").
 - `app.js` – hash-router og visninger. Tilstand i objektet `S`. `render()` tegner hele appen igen. Ikoner: `ic` (stregikoner) og `fi` (fyldte ikoner i FirstAgenda-stil, bruges i sidemenu, mødeboks og runde knapper).
 - `logo.png` – officielt FirstAgenda Prepare-logo med ordmærke. Mangler filen, vises et neutralt "P"-mærke med teksten "FirstAgenda Prepare".
 - `STATUS.md` – hvad der er lavet, og hvad der mangler. Opdatér den, når du afslutter en arbejdsopgave.
@@ -13,6 +13,7 @@ Klikbar browserprototype af en fornyet FirstAgenda Prepare med AI og samarbejde 
 ## Ruter
 - `#/` overblik · `#/moede/:mødeId/:punkt` forbered (mødedeltager) · `#/afvikl/:mødeId/:punkt` afvikling og beslutning (sekretariat)
 - `#/handling/:mødeId/:punkt` beslutning → opgaver i XFlow/Plandisc · `#/opfolgning` beslutningssporing · `#/aarshjul` årshjul
+- `#/indstillinger` indstillinger med applikationsudvidelser · `#/ejendomme` Ejendomsøkonomi (kun når udvidelsen er aktiveret)
 - Møde-id'er: `ou` (Økonomiudvalget), `kmu` (Klima- og Miljøudvalget), `by` (Byrådet).
 
 ## Konventioner

@@ -152,3 +152,26 @@ const WHEEL = [
   { m: 11, t: 'Økonomiudvalget 9. dec.', c: '#2fa84f', go: 'ou' }, { m: 11, t: 'Klima- og Miljøudvalget 11. dec.', c: '#f2a33a', go: 'kmu' },
   { m: 11, t: 'Byrådet 16. dec.', c: '#1777cf', go: 'by' }
 ];
+
+/* Applikationsudvidelser under Indstillinger. status: 'active' (altid slået til), 'available' (kan aktiveres), 'soon' (kommer senere) */
+const EXTENSIONS = [
+  { id: 'ejd', name: 'Ejendomsøkonomi', vendor: 'Visma Public Technologies', logo: 'EØ', color: '#0f6dba', status: 'available', isNew: true,
+    route: '#/ejendomme', tip: 'Ejendomsøkonomi',
+    desc: 'Kommunen som bygherre: planlæg den kommende bygningsmasse og lav økonomiske scenarier for de bygninger, kommunen ejer.',
+    features: ['Overblik over kommunens bygninger: areal, alder, stand og driftsudgifter',
+      'Økonomiske scenarier: renovér, nybyg, sammenlæg eller afhænd – med anlægs- og driftsøkonomi over 10–30 år',
+      'Sammenlign scenarier side om side, med AI-resumé og kildehenvisninger',
+      'Send et scenarie som bilag til et dagsordenspunkt og præsentér det på byrådsmødet i FirstAgenda'],
+    roles: [['sek', 'Sekretariat og Økonomi', 'Opretter og redigerer scenarier', true],
+      ['ejd', 'Ejendomscenter (Teknik og Miljø)', 'Vedligeholder bygningsdata', true],
+      ['pol', 'Byrådsmedlemmer', 'Ser scenarier, når de er sendt med på en dagsorden', true]],
+    sources: [['bbr', 'Bygnings- og Boligregistret (BBR)', 'Areal, opførelsesår og anvendelse', true],
+      ['oko', 'Økonomisystem', 'Faktiske drifts- og vedligeholdelsesudgifter', true],
+      ['tilst', 'Tilstandsrapporter', 'Uploades manuelt som PDF', false]] },
+  { id: 'xflow', name: 'XFlow', vendor: 'Visma Public Technologies', logo: 'XF', color: '#2fa84f', status: 'active',
+    desc: 'Beslutninger bliver til opgaver og sagsgange i XFlow, og fremdriften vises under Beslutninger.' },
+  { id: 'plandisc', name: 'Plandisc', vendor: 'Visma Public Technologies', logo: 'PD', color: '#7a5af5', status: 'active',
+    desc: 'Møder, budgetproces og afrapporteringer synkroniseres med kommunens årshjul.' },
+  { id: 'borger', name: 'Borgerinddragelse', vendor: 'Visma Public Technologies', logo: 'BI', color: '#9aa5b1', status: 'soon',
+    desc: 'Høringer og borgerinput knyttet direkte til dagsordenspunkter.' }
+];
