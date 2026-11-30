@@ -8,7 +8,23 @@ const BASE_COL = '#7b8590';                        // "Fortsæt som nu" – neut
 const STAND = { 1: ['t-green', 'God'], 2: ['t-amber', 'Middel'], 3: ['t-red', 'Dårlig'] };
 
 const E = { scen: SCENARIOS.map(s => ({ ...s })), cases: CASES.map(c => ({ ...c, b: [...c.b] })), bsel: null, btype: 'Alle',
-  hor: 30, rate: 3.5, cmp: {}, sent: {} };
+  hor: 30, rate: 3.5, cmp: {}, sent: {}, items: [] };
+
+/* scenarier, sager og punkter sendt til dagsordener gemmes i browseren (localStorage 'pk-ejd'),
+   så de overlever genindlæsning. Gemmes ved hver render(); nulstilles med "Nulstil demo". */
+const EJD_KEYS = ['scen', 'cases', 'sent', 'items', 'cmp', 'hor', 'rate'];
+(function loadEjd() {
+  try {
+    const d = JSON.parse(localStorage.getItem('pk-ejd')); if (!d) return;
+    EJD_KEYS.forEach(k => { if (d[k] !== undefined) E[k] = d[k]; });
+    E.items.forEach(x => { const m = MEETINGS.find(mm => mm.id === x.m); if (m) m.items.push(x.it); });
+  } catch (e) { }
+})();
+let ejdLast = '';
+function saveEjd() {
+  try { const j = JSON.stringify(Object.fromEntries(EJD_KEYS.map(k => [k, E[k]]))); if (j !== ejdLast) { localStorage.setItem('pk-ejd', j); ejdLast = j; } } catch (e) { }
+}
+const today = () => new Date().toLocaleDateString('da-DK', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const bld = id => BUILDINGS.find(b => b.id === id);
 const ecase = id => E.cases.find(c => c.id === id);
 const escen = id => E.scen.find(s => s.id === id);
@@ -154,10 +170,10 @@ function newScen(cid, bid) {
     cid = ex ? ex.id : 'c' + Date.now(); if (!ex) E.cases.push({ id: cid, n: 'Fremtiden for ' + b.n, b: [bid], desc: '' });
   }
   const used = E.scen.map(s => s.id), id = 'FGHIJKLMNOPQRSTUVWXYZ'.split('').find(l => !used.includes(l)) || 'S' + used.length;
-  const s = { id, c: cid, n: 'Nyt scenarie', type: 'renover', start: 2028, years: 2, salgAar: 2030, by: USER.name, upd: 'i dag', note: '' };
+  const s = { id, c: cid, n: 'Nyt scenarie', type: 'renover', start: 2028, years: 2, salgAar: 2030, by: USER.name, upd: today(), note: '' };
   Object.assign(s, suggest(s)); E.scen.push(s); go('#/ejendomme/scenarie/' + id);
 }
-const scSet = (k, v) => { const s = escen(E.edit); s[k] = v; s.upd = 'i dag'; render(); };
+const scSet = (k, v) => { const s = escen(E.edit); s[k] = v; s.upd = today(); render(); };
 
 /* scenariebygger */
 function eBuilder(id) {
@@ -203,14 +219,14 @@ function horSel() {
   return `<div class="row" style="gap:10px"><div class="eseg sm">${[10, 20, 30].map(h => `<button class="${E.hor === h ? 'on' : ''}" onclick="E.hor=${h};render()">${h} år</button>`).join('')}</div>
     <select class="esel" onchange="E.rate=+this.value;render()" aria-label="Kalkulationsrente">${[2, 3.5, 5].map(v => `<option value="${v}" ${E.rate === v ? 'selected' : ''}>Rente ${nf(v)} %</option>`).join('')}</select></div>`;
 }
-function scType(t) { const s = escen(E.edit); s.type = t; Object.assign(s, suggest(s)); s.upd = 'i dag'; render(); toast('Tal foreslået for ' + SCEN_TYPES[t].toLowerCase()); }
+function scType(t) { const s = escen(E.edit); s.type = t; Object.assign(s, suggest(s)); s.upd = today(); render(); toast('Tal foreslået for ' + SCEN_TYPES[t].toLowerCase()); }
 function caseBld(cid, bid, on) {
   const c = ecase(cid); if (!on && c.b.length === 1) { toast('Sagen skal have mindst én bygning'); render(); return; }
   c.b = on ? [...c.b, bid] : c.b.filter(b => b !== bid); render();
 }
 function dupScen() {
   const s = escen(E.edit), used = E.scen.map(x => x.id), id = 'FGHIJKLMNOPQRSTUVWXYZ'.split('').find(l => !used.includes(l));
-  E.scen.push({ ...s, id, n: s.n + ' (kopi)', by: USER.name, upd: 'i dag' }); go('#/ejendomme/scenarie/' + id); toast('Scenarie ' + id + ' oprettet som kopi');
+  E.scen.push({ ...s, id, n: s.n + ' (kopi)', by: USER.name, upd: today() }); go('#/ejendomme/scenarie/' + id); toast('Scenarie ' + id + ' oprettet som kopi');
 }
 function delScen() { const s = escen(E.edit); E.scen = E.scen.filter(x => x !== s); go('#/ejendomme/scenarier'); toast('Scenarie ' + s.id + ' er slettet'); }
 
@@ -304,7 +320,7 @@ function sendDo() {
     actions: rec ? [['XF', 't-blue', 'Opgave: Anlægsforslag – ' + rec.n, 'Til Ejendomscenteret · frist 1. april 2028', 'XFlow'], ['PD', 't-violet', 'Milepæl: Budget 2028', 'Årshjul · august 2027', 'Plandisc']] : [],
     scen: { c: c.id, ids: list.map(s => s.id) }
   };
-  mt.items.push(it);
+  mt.items.push(it); E.items.push({ m: mt.id, it });
   const n = mt.items.length; S.comments[key(mt.id, n)] = [];
   E.sent[c.id] = { m: mt.id, n }; S.modal = null; render(); toast('Punkt ' + n + ' er oprettet på dagsordenen for ' + mt.name);
 }
