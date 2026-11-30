@@ -325,13 +325,15 @@ function scenAfvikl(sc) {
     <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn btn-p" onclick="bigOpen()">Vis scenarier på storskærm</button>
     <button class="btn btn-o" onclick="go('#/ejendomme/sammenlign/${sc.c}')">Åbn i Ejendomsøkonomi</button></div></div>`;
 }
-function scenBig(sc) {
+/* f = scenarie i fokus (null = alle), set = navn på funktion der skifter fokus, pre = præfiks til graf-id */
+function bigFocus(id) { S.big.focus = id; render(); }
+function scenBig(sc, f = S.big && S.big.focus, set = 'bigFocus', pre = 's') {
   const c = ecase(sc.c), list = sc.ids.map(escen).filter(Boolean); if (!c || !list.length) return '';
-  const f = S.big && S.big.focus, fi_ = list.findIndex(s => s.id === f);
-  const tabs = `<div class="btabs"><button class="${fi_ < 0 ? 'on' : ''}" onclick="S.big.focus=null;render()">Alle scenarier</button>${list.map((s, i) => `<button class="${fi_ === i ? 'on' : ''}" onclick="S.big.focus='${s.id}';render()"><span class="lk" style="border-top:3px solid ${SC_COL[i]};width:20px;margin:0"></span>Scenarie ${s.id}</button>`).join('')}</div>`;
+  const fi_ = list.findIndex(s => s.id === f);
+  const tabs = `<div class="btabs"><button class="${fi_ < 0 ? 'on' : ''}" onclick="${set}(null)">Alle scenarier</button>${list.map((s, i) => `<button class="${fi_ === i ? 'on' : ''}" onclick="${set}('${s.id}')"><span class="lk" style="border-top:3px solid ${SC_COL[i]};width:20px;margin:0"></span>Scenarie ${s.id}</button>`).join('')}</div>`;
   if (fi_ < 0) {
     const ai = aiCompare(c, list).slice(0, 3);
-    return `${tabs}<div class="bgrid"><div>${lineChart('s' + c.id, cmpSeries(c, list), E.hor, 700, 0.42)}</div>
+    return `${tabs}<div class="bgrid"><div>${lineChart(pre + c.id, cmpSeries(c, list), E.hor, 700, 0.42)}</div>
       <div><div class="bai"><span class="spark">✦ Det vigtigste</span><ul>${ai.map(a => `<li>${a[0]}<br><span class="src">${a[1]}</span></li>`).join('')}</ul></div></div></div>
       <div class="btab">${cmpTable(c, list, true)}</div>`;
   }
@@ -340,5 +342,5 @@ function scenBig(sc) {
     <div class="ekpi bkpi">${[['Anlæg', mio(s.anlaeg, 0), s.start + '–' + (s.start + s.years - 1)], ['Drift pr. år efter', mio(r.driftAfter), 'I dag ' + mio(r.driftNow)],
       ['Nutidsværdi ' + E.hor + ' år', mio(r.npvS, 0), 'Fortsæt som nu ' + mio(r.npvB, 0)], ['Ift. fortsæt som nu', (d <= 0 ? '−' : '+') + mio(Math.abs(d), 0), d <= 0 ? 'billigere' : 'dyrere'], ['CO₂', s.co2 + ' %', 'ændring i udledning']]
       .map(k => `<div><span class="sub">${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('')}</div>
-    ${lineChart('sf' + s.id, [{ n: 'Fortsæt som nu', c: BASE_COL, dash: true, data: r.cumB }, { n: 'Scenarie ' + s.id, c: SC_COL[fi_], data: r.cumS }], E.hor, 1100, 0.3)}</div>`;
+    ${lineChart(pre + 'f' + s.id, [{ n: 'Fortsæt som nu', c: BASE_COL, dash: true, data: r.cumB }, { n: 'Scenarie ' + s.id, c: SC_COL[fi_], data: r.cumS }], E.hor, 1100, 0.3)}</div>`;
 }

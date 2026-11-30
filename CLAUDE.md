@@ -12,7 +12,7 @@ Klikbar browserprototype af en fornyet FirstAgenda Prepare med AI og samarbejde 
 - `STATUS.md` – hvad der er lavet, og hvad der mangler. Opdatér den, når du afslutter en arbejdsopgave.
 
 ## Ruter
-- `#/` overblik · `#/moede/:mødeId/:punkt` forbered (mødedeltager) · `#/afvikl/:mødeId/:punkt` afvikling og beslutning (sekretariat)
+- `#/` overblik · `#/moede/:mødeId/:punkt` forbered (mødedeltager) · `#/live/:mødeId/:punkt` live under mødet (mødedeltager; følger storskærmen, afstemning, spørg, noter) · `#/afvikl/:mødeId/:punkt` afvikling, beslutning og storskærm (sekretariat)
 - `#/handling/:mødeId/:punkt` beslutning → opgaver i XFlow/Plandisc · `#/opfolgning` beslutningssporing · `#/aarshjul` årshjul
 - `#/indstillinger` indstillinger med applikationsudvidelser · `#/ejendomme` Ejendomsøkonomi: bygninger · `#/ejendomme/scenarier` · `#/ejendomme/scenarie/:id` scenariebygger · `#/ejendomme/sammenlign/:sag` sammenlign og send til dagsorden (kun når udvidelsen er aktiveret)
 - Møde-id'er: `ou` (Økonomiudvalget), `kmu` (Klima- og Miljøudvalget), `by` (Byrådet).

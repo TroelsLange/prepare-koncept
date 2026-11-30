@@ -59,7 +59,7 @@ const chevD = I('<path d="M6 9l6 6 6-6"/>');
 const S = {
   tab: 'ai', chats: {}, comments: {}, hl: true, pen: 0, votes: {}, approved: {}, drafts: {}, editing: false,
   acts: {}, prog: {}, sel: {}, created: [], trackSel: null, filter: 'all', query: '', memRes: null,
-  menu: null, modal: null, wtab: 'afvikl', saved: null,
+  menu: null, modal: null, wtab: 'afvikl', saved: null, liveFollow: true, liveFocus: null, myVote: {}, liveQ: {}, notes: {},
   ext: loadExt(), setTab: 'apps', busy: false
 };
 /* aktiverede applikationsudvidelser huskes i browseren, så de overlever genindlæsning */
@@ -184,7 +184,7 @@ function vMoede(r) {
         <button class="ib" onclick="S.tab='ask';render();setTimeout(()=>$('#q')&&$('#q').focus(),50)" title="Søg i sagen">${ic.search}</button>
       </div>
       <div class="docscroll">${page(m, n, it, k)}</div>
-      <div class="dockbar"><button class="live-pill" onclick="go('#/afvikl/${m.id}/${n}')"><span class="L">L</span>Live</button>
+      <div class="dockbar"><button class="live-pill" onclick="go('#/live/${m.id}/${n}')"><span class="L">L</span>Live</button>
         <div class="annot">${['#e8d94a', '#e23b3b', '#2fa84f', '#1777cf', '#9b59b6'].map((c, i) => `<button class="${S.pen === i ? 'on' : ''}" onclick="S.pen=${i};render()">${ic.pen}<i style="background:${c}"></i></button>`).join('')}
           <button onclick="S.hl=!S.hl;render()" title="Viskelæder">${ic.eraser}</button><button onclick="toast('Fortrudt')">${ic.undo}</button><button onclick="toast('Gentaget')">${ic.redo}</button><span class="pg">1 af ${Math.max(1, Math.ceil((it.pages || 1) / 10))}</span></div></div>
     </section>
@@ -324,6 +324,32 @@ function approve(k) { if (S.editing) { const d = $('#draft'); if (d) S.drafts[k]
 function referat(m) {
   return `<div class="wpanel"><div class="wh">Beslutningsprotokol · ${m.name} ${m.date}</div>${m.items.map((x, i) => { const kk = key(m.id, i + 1); return `<div class="wsec"><h5>${i + 1}. ${x.t}</h5>${S.approved[kk] ? `<div>${S.drafts[kk] || x.decision}</div>` : `<span class="sub">Ikke behandlet endnu · </span><a onclick="S.wtab='afvikl';go('#/afvikl/${m.id}/${i + 1}')">Behandl punkt</a>`}</div>`; }).join('')}</div>`;
 }
+
+/* ---------- live (mødedeltager under mødet) ---------- */
+function liveFocus(id) { S.liveFollow = false; S.liveFocus = id; render(); }
+function vLive(r) {
+  const { m, n, it, k } = r, v = S.votes[k], mine = S.myVote[k];
+  const screenF = S.big ? S.big.focus : null, f = S.liveFollow ? screenF : S.liveFocus;
+  const content = it.lock ? `<div class="bempty">${fi.lock}<h2>Lukket punkt</h2><p>Behandles for lukkede døre.</p></div>`
+    : it.scen ? `<div class="lfollow">${S.liveFollow ? `<span class="okc">${chk}</span> Du følger storskærmen${screenF ? ' · scenarie ' + screenF + ' vises' : ''}`
+        : `Du kigger selv på ${f ? 'scenarie ' + f : 'alle scenarier'} <button class="btn btn-o" onclick="S.liveFollow=true;render()">Følg storskærmen igen</button>`}</div>${scenBig(it.scen, f, 'liveFocus', 'l')}`
+    : `<div class="bind"><h4>Indstilling</h4><ol>${it.ind.map(x => `<li>${x}</li>`).join('')}</ol>${S.approved[k] ? `<h4>Beslutning</h4><p class="bdec">${S.drafts[k] || it.decision}</p>` : ''}</div>
+      <div class="hist" style="margin-top:18px"><span class="spark">✦ AI-resumé</span><ul class="ai-list">${it.sum.map(x => `<li>${x[0]}<br><span class="src">${x[1]}</span></li>`).join('')}</ul></div>`;
+  const vote = !it.vote ? '' : `<div class="wsec"><h5>Afstemning</h5>${v === 'done' ? `<div class="vote"><div><b style="color:#1d7a37">${it.vote[0]}</b>For</div><div><b style="color:#b52a2a">${it.vote[1]}</b>Imod</div><div><b>${it.vote[2]}</b>Undlod</div></div>${mine ? `<p class="sub" style="margin:10px 0 0">Du stemte: <b>${mine}</b></p>` : ''}`
+    : v === 'run' ? `<p style="margin:0 0 12px">Afstemningen er åben. Hvordan stemmer du?</p><div class="lvote">${['For', 'Imod', 'Undlad'].map(x => `<button class="btn ${x === 'For' ? 'btn-p' : 'btn-o'}" onclick="liveVote('${k}','${x}')">${x}</button>`).join('')}</div>`
+    : `<p class="sub" style="margin:0 0 10px;font-size:14px">Afstemningen åbner, når formanden sætter den i gang.</p><a class="elink" onclick="S.votes['${k}']='run';render()">Demo: formanden åbner afstemningen</a>`}</div>`;
+  const qa = it.qa.length ? `<div class="wsec"><h5><span class="spark">✦</span> Spørg ${it.scen ? 'om scenarierne' : 'sagen'}</h5>
+    <div class="chips">${it.qa.map((x, i) => `<button class="chip ${S.liveQ[k] === i ? 'on' : ''}" onclick="S.liveQ['${k}']=${i};render()">${x.q}</button>`).join('')}</div>
+    ${S.liveQ[k] != null ? `<div class="bub ai"><div class="meta">AI · svar med kilder</div>${it.qa[S.liveQ[k]].a}<br>${srcs(it.qa[S.liveQ[k]].s)}</div>` : ''}</div>` : '';
+  const notes = `<div class="wsec"><h5>Mine noter</h5><textarea class="lnote" rows="4" placeholder="Kun synlige for dig" onchange="S.notes['${k}']=this.value">${esc(S.notes[k] || '')}</textarea></div>`;
+  return shell(`<div class="lbar"><span class="L">L</span><b>Live</b><span>${m.name} · ${m.date}</span><span class="sp"></span>
+      <button onclick="${n > 1 ? `go('#/live/${m.id}/${n - 1}')` : `toast('Første punkt')`}" aria-label="Forrige punkt">${ic.back}</button><span>Punkt ${n} af ${m.items.length} behandles nu</span>
+      <button onclick="${n < m.items.length ? `go('#/live/${m.id}/${n + 1}')` : `toast('Sidste punkt')`}" aria-label="Næste punkt" style="transform:scaleX(-1)">${ic.back}</button>
+      <button class="lx" onclick="go('#/moede/${m.id}/${n}')">Forlad Live</button></div>
+    <div class="lgrid"><div class="wpanel lmain"><div class="btitle"><span class="ncirc">${n}</span><h1>${it.t}</h1></div><div class="bbody">${content}</div></div>
+      <div class="wpanel lside">${vote}${qa}${notes}<div class="wsec"><a class="elink" onclick="go('#/afvikl/${m.id}/${n}')">Sekretariatets visning (Afvikl) →</a></div></div></div>`, 'moede');
+}
+function liveVote(k, x) { S.myVote[k] = x; S.votes[k] = 'done'; render(); toast('Din stemme er afgivet: ' + x); }
 
 /* ---------- beslutning → handling ---------- */
 function vHandling(r) {
@@ -465,12 +491,12 @@ function deactModal() {
 /* ---------- render ---------- */
 function render() {
   const r = route();
-  const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd };
+  const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd, live: () => vLive(r) };
   $('#app').innerHTML = (views[r.v] || views.home)();
   const on = document.querySelector('.side .scard.on'); if (on && window.innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' });
-  document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul', indstillinger: 'Indstillinger', ejendomme: 'Ejendomsøkonomi' }[r.v] || 'Overblik');
+  document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul', indstillinger: 'Indstillinger', ejendomme: 'Ejendomsøkonomi', live: 'Live · ' + r.m.name }[r.v] || 'Overblik');
 }
-window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/afvikl')) S.big = null; else if (S.big) S.big.focus = null; S.menu = null; S.modal = null; S.editing = false; render(); const mn = $('main'); if (mn) mn.scrollTop = 0; });
+window.addEventListener('hashchange', () => { if (!/^#\/(afvikl|live)/.test(location.hash)) S.big = null; else if (S.big && location.hash.startsWith('#/afvikl')) S.big.focus = null; S.liveFocus = null; S.menu = null; S.modal = null; S.editing = false; render(); const mn = $('main'); if (mn) mn.scrollTop = 0; });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && (S.modal || S.menu)) { S.modal = null; S.menu = null; render(); return; }
   if (S.big && location.hash.startsWith('#/afvikl')) {

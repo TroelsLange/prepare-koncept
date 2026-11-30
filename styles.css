@@ -404,6 +404,23 @@ th.num{text-align:right}
 .bctl button svg{width:18px;height:18px}
 .bctl .bx{border-radius:2px;width:auto;padding:0 16px;margin-left:24px;background:var(--blue);border-color:var(--blue)}
 
+/* ---------- Live (mødedeltager) ---------- */
+.lbar{display:flex;align-items:center;gap:14px;color:#fff;padding:10px 28px;background:linear-gradient(90deg,var(--live1),var(--live2));font-size:15px;position:sticky;top:0;z-index:5}
+.lbar .L{font-size:22px;font-weight:800;line-height:1}
+.lbar .sp{flex:1}
+.lbar button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;padding:0}
+.lbar button svg{width:16px;height:16px}
+.lbar .lx{border-radius:2px;width:auto;padding:0 14px;background:#fff;color:var(--live2);border-color:#fff;margin-left:10px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:20px 28px;align-items:start}
+.lgrid>*{min-width:0}
+.lmain .btitle{padding:20px 22px 8px}.lmain .btitle h1{font-size:24px}
+.lmain .bbody{padding:4px 22px 22px}
+.lfollow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:0 0 10px}
+.lfollow .btn{height:30px;padding:0 12px;font-weight:400;font-size:13px}
+.lside{position:sticky;top:64px}
+.lvote{display:flex;gap:8px}.lvote .btn{flex:1;justify-content:center;font-weight:400}
+.lnote{width:100%;box-sizing:border-box;border:1px solid #cfd6de;border-radius:2px;padding:8px 10px;font:inherit;font-size:14px;resize:vertical}
+
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(15,30,50,.45);display:grid;place-items:center;z-index:50}
 .modal .box{background:#fff;border-radius:10px;width:min(760px,92vw);max-height:86vh;display:flex;flex-direction:column}
@@ -464,6 +481,10 @@ th.num{text-align:right}
   .savebox{display:none}
   .hm{display:none}
   .xcard{flex-wrap:wrap}
+  .lgrid{grid-template-columns:1fr;padding:12px}
+  .lbar{padding:8px 12px;gap:8px;font-size:13px;flex-wrap:wrap}
+  .lbar>span:nth-of-type(2){display:none}
+  .lside{position:static}
   .bigscr{padding:0 0 62px}
   .bscreen{aspect-ratio:auto;width:100%;max-height:none;height:100%}
   .bgrid{grid-template-columns:1fr}
