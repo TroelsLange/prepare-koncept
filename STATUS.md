@@ -28,6 +28,8 @@ Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningsspori
 
 ## Åbne punkter
 
+- [ ] Læg officielle logoer `logo-xflow.png` og `logo-plandisc.png` i roden af repoet (koden er klar på branchen `claude/wizardly-goldberg-pqd22n`, ikke merget endnu) – derefter PR og merge
+
 - [ ] Datakilder: rigtige integrationer (Datafordeleren, Energimærker, Molio, prognoser) – i dag simuleret
 
 - [ ] Ejendomsøkonomi: erstat skøn (nybyggeri skole, drift i nyt byggeri, nedrivning, grundpriser, energi/CO₂-faktor) med kommunens egne tal
