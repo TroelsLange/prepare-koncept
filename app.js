@@ -441,7 +441,9 @@ function vAarshjul() {
 }
 
 /* ---------- indstillinger og applikationsudvidelser ---------- */
-const extLogo = x => `<span class="xlogo" style="background:${x.color}">${x.logo}</span>`;
+const extLogo = x => x.img
+  ? `<span class="xlogo ximg" style="background:${x.color}${x.imgPad ? ';padding:7px' : ''}"><img src="${x.img}" alt="${x.name}" onerror="this.parentNode.classList.remove('ximg');this.replaceWith('${x.logo}')"></span>`
+  : `<span class="xlogo" style="background:${x.color}">${x.logo}</span>`;
 function vSettings() {
   const tabs = [['gen', 'Generelt'], ['brug', 'Brugere og roller'], ['apps', 'Applikationsudvidelser']];
   const pane = S.setTab === 'apps' ? `<div class="wsec"><h5>Applikationsudvidelser</h5>
