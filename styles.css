@@ -498,7 +498,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .dbrand{display:flex;align-items:center;gap:12px;line-height:1.15}
 .dbrand small{display:block;font-size:12px;color:#a9bdd3}.dbrand b{font-size:17px;font-weight:500}
 .dmark{width:34px;height:34px;border-radius:2px;background:var(--blue);display:grid;place-items:center;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:14px}
-.duser{display:flex;align-items:center;gap:10px;font-size:14px}
+.duser{display:flex;align-items:center;gap:10px;font-size:14px;border:0;background:rgba(255,255,255,.08);color:#fff;padding:6px 12px 6px 6px;border-radius:2px;text-align:left}
+.duser:hover{background:rgba(255,255,255,.16)}
+.dwho{line-height:1.2}.dwho small{display:block;font-size:11px;color:#a9bdd3}.dwho b{font-weight:500}
 .duser .xlogo{width:32px;height:32px;font-size:12px}
 .dmain{position:fixed;top:94px;left:0;right:0;bottom:0;overflow:auto}
 .dmain .pad{margin:0 auto}
@@ -542,7 +544,7 @@ pre.json .jk{color:#0f6dba}pre.json .js{color:#1d7a37}pre.json .jn{color:#b4531a
 .dplan .price{font-size:24px;color:var(--navy);margin-bottom:6px}
 .dplan .btn{margin-top:auto;justify-content:center}
 @media (max-width:1180px){.shrow{flex-direction:column;gap:10px}.shlvl{width:100%}.dsand{grid-template-columns:1fr}.dplans{grid-template-columns:1fr}}
-@media (max-width:900px){.dmain{bottom:0}.dhead{padding:0 14px}.duser span{display:none}.devbar{font-size:12px;justify-content:space-between}.devbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:900px){.dmain{bottom:0}.dhead{padding:0 14px}.duser{padding:4px 8px 4px 4px;gap:8px}.duser .xlogo{width:28px;height:28px;font-size:11px}.dwho b{font-size:12px;white-space:nowrap}.dbrand small{display:none}.dbrand{gap:8px}.dbrand,.dbrand>div{min-width:0}.dbrand b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.duser{flex-shrink:0}.dmark{width:28px;height:28px;font-size:12px}.devbar{font-size:12px;justify-content:space-between}.devbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .shreq{flex-wrap:wrap}.shreq .xacts{width:100%;justify-content:flex-end}.dgrid{grid-template-columns:1fr}.dhero h1{font-size:22px}}
 
 @media (max-width:1440px){
