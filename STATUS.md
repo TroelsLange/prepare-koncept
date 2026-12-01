@@ -1,8 +1,8 @@
 # Status – Prepare 2027 konceptprototype
 
-Sidst opdateret: 30.11.2026 (session #2)
+Sidst opdateret: 01.12.2026 (session #3)
 
-**Live:** https://prepare-koncept.netlify.app · **Session-overblik:** Notion-siderne "FirstAgenda Session #1" og "FirstAgenda Session #2"
+**Live:** https://prepare-koncept.netlify.app · **Session-overblik i Notion:** [Session #1](https://app.notion.com/p/41d9a7cfeaf98035be3bdb2b9eb32824) · [Session #2](https://app.notion.com/p/4289a7cfeaf9801fb287f8aa7773294a) · [Session #3](https://app.notion.com/p/4299a7cfeaf98080bf53fdd5ebc6c3ae)
 
 ## Færdigt
 
