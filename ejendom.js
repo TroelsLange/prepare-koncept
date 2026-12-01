@@ -454,8 +454,8 @@ function eData() {
       <div class="darr" aria-hidden="true">→</div>
       <div class="dcol dout"><h6>FirstAgenda · Visma Public Technologies</h6>
         <div class="dnode out"><b>Prepare</b><small>Scenarier på dagsordenen, storskærm og Live</small></div><div class="dsub">↓</div>
-        <div class="dnode out"><b>XFlow</b><small>Beslutninger bliver til opgaver</small></div><div class="dsub">↓</div>
-        <div class="dnode out"><b>Plandisc</b><small>Milepæle i årshjulet</small></div></div>
+        <div class="dnode out dlogo">${vLogo('xflow', 'vlogo lg')}<span><b>XFlow</b><small>Beslutninger bliver til opgaver</small></span></div><div class="dsub">↓</div>
+        <div class="dnode out dlogo">${vLogo('plandisc', 'vlogo lg')}<span><b>Plandisc</b><small>Milepæle i årshjulet</small></span></div></div>
     </div></div>
   <div class="wpanel" style="margin-top:14px"><div class="wsec">
     <div class="row" style="gap:14px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:240px">
