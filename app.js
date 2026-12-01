@@ -48,6 +48,7 @@ const fi = {
   unlock: F('<path d="M7 10.5V7a5 5 0 0 1 9.7-1.7l-2.1.8A2.8 2.8 0 0 0 9.2 7v3.5H18a1.2 1.2 0 0 1 1.2 1.2v9.1A1.2 1.2 0 0 1 18 22H6a1.2 1.2 0 0 1-1.2-1.2v-9.1A1.2 1.2 0 0 1 6 10.5z"/>'),
   lock: F('<path fill-rule="evenodd" d="M7 10.5V7a5 5 0 0 1 10 0v3.5h1a1.2 1.2 0 0 1 1.2 1.2v9.1A1.2 1.2 0 0 1 18 22H6a1.2 1.2 0 0 1-1.2-1.2v-9.1A1.2 1.2 0 0 1 6 10.5zm2.2 0h5.6V7a2.8 2.8 0 0 0-5.6 0z"/>'),
   building: F('<path fill-rule="evenodd" d="M3 22V2.5h12V8h6v14zM6 5.5v2.2h2.4V5.5zm3.6 0v2.2H12V5.5zM6 9.5v2.2h2.4V9.5zm3.6 0v2.2H12V9.5zM6 13.5v2.2h2.4v-2.2zm3.6 0v2.2H12v-2.2zm6.4-2v2.2h2.4v-2.2zm0 4v2.2h2.4v-2.2zM7.5 18v4h3v-4z"/>'),
+  code: F('<path fill-rule="evenodd" d="M2 3h20v18H2zM9.6 8.2 5.8 12l3.8 3.8 1.3-1.3L8.4 12l2.5-2.5zm4.8 0-1.3 1.3 2.5 2.5-2.5 2.5 1.3 1.3 3.8-3.8z"/>'),
   cloud: F('<path d="M19.4 10.1A7.5 7.5 0 0 0 5.4 8 6 6 0 0 0 6 20h13a5 5 0 0 0 .4-9.9z"/><path class="ar" d="M12 8.5 7.5 13H10.5v4.5h3V13h3z"/>')
 };
 const chk = I('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
@@ -106,7 +107,8 @@ const srcs = a => a.map(s => `<span class="src">${s}</span>`).join('');
 function shell(inner, active) {
   const rail = [['home', '#/', fi.home, 'Overblik'], ['moede', '#/moede/ou/3', fi.doc, 'Forbered'], ['afvikl', '#/afvikl/ou/1', fi.live, 'Afvikl'],
     ['opfolgning', '#/opfolgning', fi.track, 'Beslutninger'], ['aarshjul', '#/aarshjul', fi.wheel, 'Årshjul'],
-    ...EXTENSIONS.filter(x => x.route && extOn(x.id)).map(x => [x.id, x.route, fi.building, x.tip])];
+    ...EXTENSIONS.filter(x => x.route && extOn(x.id)).map(x => [x.id, x.route, fi.building, x.tip]),
+    ...(extOn('ejd') ? [['udvikler', '#/udvikler', fi.code, 'Udviklerportal']] : [])]; // partnerens side af Datadeling
   return `<header class="whead">
     <button class="menu" onclick="toast('Menu – ikke en del af konceptet')" aria-label="Menu">${ic.menu}</button>
     <div class="wlogo" onclick="go('#/')"><img src="logo.png" alt="FirstAgenda Prepare" onerror="this.outerHTML='<div class=mk>P</div><div><span>FirstAgenda</span><b>Prepare</b></div>'"></div>

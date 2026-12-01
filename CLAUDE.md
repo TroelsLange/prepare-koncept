@@ -17,7 +17,7 @@ Klikbar browserprototype af en fornyet FirstAgenda Prepare med AI og samarbejde 
 - `#/` overblik · `#/moede/:mødeId/:punkt` forbered (mødedeltager) · `#/live/:mødeId/:punkt` live under mødet (mødedeltager; følger storskærmen, afstemning, spørg, noter) · `#/afvikl/:mødeId/:punkt` afvikling, beslutning og storskærm (sekretariat)
 - `#/handling/:mødeId/:punkt` beslutning → opgaver i XFlow/Plandisc · `#/opfolgning` beslutningssporing · `#/aarshjul` årshjul
 - `#/indstillinger` indstillinger med applikationsudvidelser · `#/ejendomme` Ejendomsøkonomi: bygninger · `#/ejendomme/scenarier` · `#/ejendomme/scenarie/:id` scenariebygger · `#/ejendomme/sammenlign/:sag` sammenlign og send til dagsorden · `#/ejendomme/data` datakilder (dataøkosystem) · `#/ejendomme/deling` datadeling (kun når udvidelsen er aktiveret)
-- `#/udvikler` udviklerportal set fra en ekstern partner (katalog, sandkasse, mine applikationer, priser og vilkår)
+- `#/udvikler` udviklerportal set fra en ekstern partner (katalog, sandkasse, mine applikationer, priser og vilkår); ligger i sidemenuen, når Ejendomsøkonomi er aktiveret
 - Møde-id'er: `ou` (Økonomiudvalget), `kmu` (Klima- og Miljøudvalget), `by` (Byrådet).
 
 ## Konventioner
