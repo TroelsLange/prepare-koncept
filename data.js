@@ -282,3 +282,64 @@ const PROGNOSE = {
 const KLIMARISIKO = { nord: 'Middel', bakke: 'Lav', aaskov: 'Lav', solgaard: 'Høj', engly: 'Lav', raadhus: 'Middel', hallen: 'Høj', mariehoj: 'Lav', kilden: 'Lav', bibl: 'Middel', depot: 'Høj' };
 /* fra Plandata.dk: planforhold for grunde, der kan sælges */
 const PLANFORHOLD = { bakke: 'Kommuneplanramme til boliger (åben-lav), bebyggelsesprocent 30', solgaard: 'Lokalplan til offentlige formål – kræver ny lokalplan før salg', engly: 'Kommuneplanramme til boliger (tæt-lav), bebyggelsesprocent 40', nord: 'Lokalplan til offentlige formål' };
+
+/* ---------- Datadeling og udviklerportal (konceptforslag) ----------
+   Eksterne partnere kan bygge egne kommercielle applikationer på de datasamlinger, Ejendomsøkonomi samler,
+   via et data-API fra Visma Public Technologies. Kommunen bestemmer, hvad der deles, og godkender hver partner.
+   lvl = standardniveau: luk (lukket) · partner (godkendte partnere) · aaben (åbne data). max = højeste tilladte niveau.
+   lock = kan ikke deles (forklaring). from = datakilder i DATASOURCES. kommuner/rows = hele platformen (simuleret). */
+const SHARE_LVL = { luk: ['Lukket', 't-grey'], partner: ['Godkendte partnere', 't-blue'], aaben: ['Åbne data', 't-green'] };
+const DATASETS = [
+  { id: 'bygninger', n: 'Bygningsmasse', ep: '/v1/bygninger', lvl: 'partner', from: ['bbr', 'fmsys'], freq: 'Dagligt', kommuner: 41, rows: '18.400 bygninger',
+    desc: 'Kommunens bygninger med type, areal, opførelsesår, stand og udnyttelse.', fields: ['id', 'navn', 'type', 'areal_m2', 'opfoert', 'stand', 'udnyttelse_pct'] },
+  { id: 'energi', n: 'Energi og CO₂', ep: '/v1/energi', lvl: 'aaben', from: ['emo', 'fmnt'], freq: 'Ugentligt', kommuner: 52, rows: '23.100 bygninger',
+    desc: 'Energimærke, beregnet forbrug og CO₂e-udledning pr. bygning.', fields: ['id', 'navn', 'energimaerke', 'kwh_m2_aar', 'co2_ton_aar'] },
+  { id: 'klima', n: 'Klimarisiko', ep: '/v1/klimarisiko', lvl: 'aaben', from: ['klima'], freq: 'Årligt', kommuner: 47, rows: '20.900 bygninger',
+    desc: 'Risiko for skybrud og oversvømmelse frem mod 2050 pr. bygning.', fields: ['id', 'navn', 'skybrudsrisiko'] },
+  { id: 'drift', n: 'Drift og vedligehold', ep: '/v1/drift', lvl: 'luk', from: ['oko', 'fmsys'], freq: 'Månedligt', kommuner: 17, rows: '7.600 bygninger',
+    desc: 'Drift og vedligeholdelsesefterslæb som nøgletal pr. m² – aldrig enkeltposteringer fra økonomisystemet.', fields: ['id', 'navn', 'drift_kr_m2', 'efterslaeb_kr_m2'] },
+  { id: 'scenarier', n: 'Offentliggjorte scenarier', ep: '/v1/scenarier', lvl: 'luk', max: 'partner', from: [], freq: 'Ved offentliggørelse', kommuner: 6, rows: '38 scenarier',
+    desc: 'Scenarier, der er sendt med på en offentlig dagsorden. Kladder og interne scenarier deles aldrig.', fields: ['id', 'navn', 'type', 'anlaeg_mio', 'drift_aendring_pct', 'co2_aendring_pct', 'dagsorden'] },
+  { id: 'prognose', n: 'Kapacitet og behov', from: ['prognose'], lock: 'Prognosen er købt hos en ekstern rådgiver, og licensen tillader ikke videredeling.',
+    desc: 'Elevtal og behov for plejeboliger de næste 15 år.' },
+  { id: 'priser', n: 'Pris- og nøgletal', from: ['molio'], lock: 'Molio Prisdata er et abonnement, som kun må bruges internt i kommunen.',
+    desc: 'Kvadratmeterpriser for nybyggeri, renovering og nedrivning.' }
+];
+/* partnere på platformen. status: aktiv (har adgang hos Vestby) · anmodet (venter på kommunens svar). calls = API-kald hos Vestby de seneste 30 dage */
+const PARTNERS = [
+  { id: 'gront', n: 'Grønne Tal ApS', app: 'Energiplan', logo: 'EP', color: '#2e8b57', data: ['bygninger', 'energi'], status: 'aktiv', since: 'marts 2026', calls: 48200, kommuner: 23, rev: 26400,
+    desc: 'Prioriterer energirenoveringer på tværs af kommunens bygninger og beregner mulige tilskud.', model: 'Abonnement for kommuner og energirådgivere' },
+  { id: 'kapac', n: 'Kapacitet & Co. A/S', app: 'Skoleradar', logo: 'SR', color: '#c2571a', data: ['bygninger', 'klima'], status: 'aktiv', since: 'august 2026', calls: 12900, kommuner: 9, rev: 9800,
+    desc: 'Sammenligner skolebygninger på tværs af kommuner, så skolechefer kan se, hvor andre har løst samme udfordring.', model: 'Licens pr. kommune' },
+  { id: 'byggeklar', n: 'Byggeklar ApS', app: 'Udbudsassistent', logo: 'UA', color: '#5b6b7d', data: ['bygninger', 'drift'], status: 'anmodet', since: '28.11.2026', calls: 0, kommuner: 0,
+    desc: 'Hjælper entreprenører med at forberede sig på kommende kommunale renoveringsopgaver.', model: 'Betalt abonnement for entreprenører',
+    purpose: 'Vi vil vise entreprenører, hvilke kommunale bygninger der har stort vedligeholdelsesefterslæb, så de kan planlægge kapacitet før udbud.',
+    ai: ['Formålet er kommercielt, og der indgår ingen personoplysninger. Men oplysninger om vedligeholdelsesefterslæb kan give én entreprenør et forspring før kommende udbud. Overvej at dele Drift og vedligehold som åbne data for alle i stedet, så alle tilbudsgivere står lige.',
+      ['Udbudsloven § 2: ligebehandling og gennemsigtighed', 'Visma Public Data: partnervilkår, afsnit 4']] }
+];
+/* udviklerportalen ses fra en fiktiv ekstern partner */
+const DEV = { partner: 'Nordlys Software ApS', app: 'Klimaklar Bygning', logo: 'KB', color: '#0b7a8a', key: 'vpd_test_4f9c…a71d',
+  desc: 'Viser klimarisiko og energitilstand for offentlige bygninger og foreslår, hvilke tiltag der giver mest for pengene.',
+  purpose: 'Vi vil hjælpe kommuner og deres forsikringsselskaber med at prioritere klimatilpasning ud fra bygningernes risiko og energitilstand.',
+  model: 'Abonnement for kommuner og forsikringsselskaber',
+  ai: ['Applikationen bruger kun bygningsdata uden personoplysninger. Formålet – at prioritere klimatilpasning – ligger i forlængelse af kommunens klimahandleplan. Ingen indvendinger.',
+    ['Klimahandleplan 2027–2030 (Økonomiudvalget, punkt 3)', 'Visma Public Data: partnervilkår, afsnit 4']],
+  stats: [['52', 'kommuner deler data'], ['5', 'datasamlinger'], ['14', 'godkendte partnere'], ['3,1 mio.', 'API-kald i november']] };
+/* kald til åbne data hos Vestby Kommune de seneste 30 dage (anonyme, simuleret) */
+const API_OPEN_CALLS = 61300;
+const DEV_PLANS = [
+  ['Åbne data', 'Gratis', ['Alle datasamlinger, kommunerne deler som åbne data', '10.000 kald pr. døgn', 'Kildeangivelse: "Data fra [kommune] via Visma Public Data"']],
+  ['Partner', '2.500 kr./md.', ['Datasamlinger for godkendte partnere – kræver kommunens godkendelse', '250.000 kald pr. døgn og webhooks ved ændringer', 'Må bruges i kommercielle applikationer']],
+  ['Partner Plus', '9.500 kr./md.', ['Alt i Partner', 'Udgiv applikationen på Prepares markedsplads', 'Teknisk sparring og fælles salg med Visma Public Technologies']]
+];
+const DEV_TERMS = ['Datasamlingerne indeholder ingen personoplysninger og må ikke kobles med data, der kan identificere personer.',
+  'Kommunen kan til enhver tid lukke for en datasamling eller trække en partners adgang tilbage.',
+  'Alle kald logges, og kommunen kan se, hvem der har hentet hvad.',
+  '20 % af licensindtægten fra partnere går tilbage til de kommuner, der deler data – modregnet i Prepare-aftalen.',
+  'Visma Public Technologies godkender partnere (sikkerhed, formål og forretningsmodel), før de kan anmode kommunerne om adgang.'];
+/* seneste kald hos Vestby Kommune (simuleret) */
+const API_LOG = [
+  ['01.12.2026 09:42', 'Grønne Tal ApS', '/v1/energi', 11], ['01.12.2026 09:42', 'Grønne Tal ApS', '/v1/bygninger', 11],
+  ['01.12.2026 08:15', 'Kapacitet & Co. A/S', '/v1/klimarisiko', 11], ['01.12.2026 07:03', 'Åbne data (anonym)', '/v1/energi', 11],
+  ['30.11.2026 22:10', 'Kapacitet & Co. A/S', '/v1/bygninger', 3]
+];
