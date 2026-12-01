@@ -25,10 +25,13 @@ Sidst opdateret: 30.11.2026 (session #2)
 | Ejendomsøkonomi – datakilder (`#/ejendomme/data`) | Dataøkosystem med 13 simulerede kilder i tre grupper (offentlige grunddata, abonnementer, egne systemer) → modellens dele → Prepare/XFlow/Plandisc. Tilslut, afbryd og synkronisér (gemmes). Forbundne kilder overskriver nøgletal (fx Molio Prisdata, Ejendomsvurdering) og vises som kilde i "Beregningsgrundlag". Prognose for elevtal/plejeboliger med kapacitet og udnyttelse 2035, klimarisiko pr. bygning, planforhold og nye AI-pointer fra data | session #2 |
 | Indstillinger – logoer | XFlow og Plandisc vises med deres officielle logoer (`logo-xflow.webp`, `logo-plandisc.jpg`) under Applikationsudvidelser. Mangler en fil, vises bogstavmærket | session #3 |
 | Logoer i flow og årshjul | XFlow- og Plandisc-logo i flowet på Beslutning → handling og i dataøkosystemet; Plandisc-logo i årshjulets midte og på "Plandisc"-mærkerne (Årshjul og Overblik) | session #3 |
+| Datadeling og udviklerportal (`#/ejendomme/deling`, `#/udvikler`) | Konceptforslag: eksterne partnere bygger kommercielle apps på Ejendomsøkonomis datasamlinger via "Visma Public Data". Kommunen vælger niveau pr. datasamling (lukket · godkendte partnere · åbne data; licensbundne kilder kan ikke deles), behandler anmodninger med AI-vurdering (fx udbudsrisiko), trækker adgang tilbage og ser adgangslog. Udviklerportalen har katalog, sandkasse med rigtige JSON-svar fra demodata (403, når kommunen ikke deler), egne apps med udgivelse til markedspladsen og priser/vilkår. Fuldt forløb: anmod → godkend → hent data → udgiv → vises under Indstillinger → Fra partnere | session #3 |
 
 Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningssporing og Årshjul (har fået ny header og sidemenu, men ikke detaljeret restyling).
 
 ## Åbne punkter
+
+- [ ] Datadeling: forretningsmodel (pris, kommunens andel), juridisk afklaring (udbud, licenser) og hvilke kommuner/partnere der skal med, er konceptforslag – afklares med produkt og jura
 
 - [ ] Datakilder: rigtige integrationer (Datafordeleren, Energimærker, Molio, prognoser) – i dag simuleret
 
@@ -44,3 +47,5 @@ Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningsspori
 Åbn `index.html` i en browser. Tjek mindst 1440px, 1120px og 390px (mobil). Demo-forløb: Overblik → Forbered (ØU punkt 3) → Live (deltager) → Sekretariatets visning (Afvikl) → Næste skridt → Beslutningssporing.
 
 Demo af Ejendomsøkonomi: Indstillinger → Applikationsudvidelser → Aktivér Ejendomsøkonomi → Bygninger (vælg Nordskolen) → Scenarier → Redigér B → Sammenlign og præsentér → Send til dagsorden → Åbn i Prepare → Afvikl (Byrådet, punkt 4) → Vis scenarier på storskærm → Forbered (Byrådet, punkt 4) → Live.
+
+Demo af datadeling: Ejendomsøkonomi → Datadeling → Se udviklerportalen → Katalog: Anmod om adgang (Bygningsmasse) → Sandkasse: 403 → Skift til kommunens side → Behandl → Godkend → Udviklerportal → Sandkasse: 200 med data → Mine applikationer → Udgiv på Prepares markedsplads → Se den i Prepare. Prøv også Byggeklar ApS' anmodning (AI-vurderingen advarer om udbud), og luk en datasamling for at se en partner miste adgang.

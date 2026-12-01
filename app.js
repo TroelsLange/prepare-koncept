@@ -136,6 +136,8 @@ function modal() {
   if (S.modal.ext) return extModal();
   if (S.modal.deact) return deactModal();
   if (S.modal.send) return sendModal();
+  if (S.modal.req) return reqModal();
+  if (S.modal.devreq) return devReqModal();
   const { it, b } = S.modal;
   const idx = it.bilag.indexOf(b) + 1;
   const sum = it.sum.filter(s => s[1].startsWith('Bilag ' + idx));
@@ -451,7 +453,10 @@ function vSettings() {
   const tabs = [['gen', 'Generelt'], ['brug', 'Brugere og roller'], ['apps', 'Applikationsudvidelser']];
   const pane = S.setTab === 'apps' ? `<div class="wsec"><h5>Applikationsudvidelser</h5>
       <p class="sub" style="margin:-8px 0 18px;font-size:14px">Udvid Prepare med applikationer fra Visma Public Technologies. En aktiveret applikation får sit eget punkt i sidemenuen og kan sende indhold direkte til dagsordener.</p>
-      <div class="xlist">${EXTENSIONS.map(extCard).join('')}</div></div>`
+      <div class="xlist">${EXTENSIONS.map(extCard).join('')}</div></div>
+      <div class="wsec"><h5>Fra partnere</h5>
+      <p class="sub" style="margin:-8px 0 18px;font-size:14px">Applikationer fra eksterne virksomheder, bygget på kommunernes delte data via Visma Public Data. Du bestemmer selv, hvad Vestby Kommune deler, under <a onclick="go('#/ejendomme/deling')">Ejendomsøkonomi → Datadeling</a>.</p>
+      <div class="xlist">${partnerApps().map(partnerCard).join('')}</div></div>`
     : `<div class="wsec"><h5>${tabs.find(t => t[0] === S.setTab)[1]}</h5><p class="sub" style="font-size:14px">Ikke en del af konceptet. Se <a onclick="S.setTab='apps';render()">Applikationsudvidelser</a>.</p></div>`;
   return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / Indstillinger</div>
     <h1>Indstillinger</h1><div class="sub">Vestby Kommune · Indstillinger for hele organisationen</div>
@@ -515,10 +520,10 @@ function deactModal() {
 function render() {
   saveEjd(); saveS();
   const r = route();
-  const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd, live: () => vLive(r) };
+  const views = { home: () => shell(vHome(), 'home'), moede: () => vMoede(r), afvikl: () => vAfvikl(r), handling: () => vHandling(r), opfolgning: vOpf, aarshjul: vAarshjul, indstillinger: vSettings, ejendomme: vEjd, live: () => vLive(r), udvikler: vDev };
   $('#app').innerHTML = (views[r.v] || views.home)();
   const on = document.querySelector('.side .scard.on'); if (on && window.innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' });
-  document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul', indstillinger: 'Indstillinger', ejendomme: 'Ejendomsøkonomi', live: 'Live · ' + r.m.name }[r.v] || 'Overblik');
+  document.title = 'Prepare – ' + ({ home: 'Overblik', moede: r.m.name, afvikl: 'Afvikling', handling: 'Beslutning → handling', opfolgning: 'Beslutningssporing', aarshjul: 'Årshjul', indstillinger: 'Indstillinger', ejendomme: 'Ejendomsøkonomi', udvikler: 'Udviklerportal', live: 'Live · ' + r.m.name }[r.v] || 'Overblik');
 }
 window.addEventListener('hashchange', () => { if (!/^#\/(afvikl|live)/.test(location.hash)) S.big = null; else if (S.big && location.hash.startsWith('#/afvikl')) S.big.focus = null; S.liveFocus = null; S.menu = null; S.modal = null; S.editing = false; render(); const mn = $('main'); if (mn) mn.scrollTop = 0; });
 document.addEventListener('keydown', e => {

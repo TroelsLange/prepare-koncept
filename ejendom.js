@@ -1,5 +1,6 @@
 /* Ejendomsøkonomi – applikationsudvidelse til Prepare 2027.
    Bygningsoversigt, scenariebygger og sammenligning med afsendelse til dagsorden.
+   Datadeling og udviklerportal ligger i deling.js.
    Indlæses før app.js og bruger dens hjælpere (shell, S, go, toast, render) ved kald. */
 
 const Y0 = 2027;                                   // første år i beregningen
@@ -9,16 +10,19 @@ const STAND = { 1: ['t-green', 'God'], 2: ['t-amber', 'Middel'], 3: ['t-red', 'D
 
 const E = { scen: SCENARIOS.map(s => ({ ...s })), cases: CASES.map(c => ({ ...c, b: [...c.b] })), bsel: null, btype: 'Alle',
   hor: 30, rate: NOGLETAL.rente.v, cmp: {}, sent: {}, items: [], ver: 2,
-  ds: Object.fromEntries(DATASOURCES.map(d => [d.id, { on: d.on, sync: d.sync }])), dsSel: 'molio', dsBusy: null };
+  ds: Object.fromEntries(DATASOURCES.map(d => [d.id, { on: d.on, sync: d.sync }])), dsSel: 'molio', dsBusy: null,
+  // datadeling: niveau pr. datasamling, kommunens svar på partneranmodninger, udviklerens egen applikation (null = ikke anmodet)
+  share: Object.fromEntries(DATASETS.filter(d => !d.lock).map(d => [d.id, d.lvl])), req: {}, app: null, apiLog: [],
+  dev: { tab: 'katalog', ds: 'bygninger', type: 'Alle', limit: 3, code: 'curl', res: null, busy: false } };
 
 /* scenarier, sager og punkter sendt til dagsordener gemmes i browseren (localStorage 'pk-ejd'),
    så de overlever genindlæsning. Gemmes ved hver render(); nulstilles med "Nulstil demo". */
-const EJD_KEYS = ['scen', 'cases', 'sent', 'items', 'cmp', 'hor', 'rate', 'ver', 'ds'];
+const EJD_KEYS = ['scen', 'cases', 'sent', 'items', 'cmp', 'hor', 'rate', 'ver', 'ds', 'share', 'req', 'app', 'apiLog'];
 (function loadEjd() {
   try {
     const d = JSON.parse(localStorage.getItem('pk-ejd')); if (!d) return;
     const fresh = E.scen;
-    EJD_KEYS.forEach(k => { if (d[k] !== undefined && k !== 'ver') E[k] = k === 'ds' ? { ...E.ds, ...d[k] } : d[k]; });
+    EJD_KEYS.forEach(k => { if (d[k] !== undefined && k !== 'ver') E[k] = k === 'ds' || k === 'share' ? { ...E[k], ...d[k] } : d[k]; });
     // ældre gemte data (før kalibrering med nøgletal): de faste scenarier A–E erstattes, egne scenarier bevares
     if (d.ver !== 2) { const ids = SCENARIOS.map(x => x.id); E.scen = [...fresh, ...E.scen.filter(x => !ids.includes(x.id))]; E.rate = NOGLETAL.rente.v; }
     E.items.forEach(x => { const m = MEETINGS.find(mm => mm.id === x.m); if (m) m.items.push(x.it); });
@@ -152,9 +156,9 @@ function vEjd() {
     <button class="btn btn-p" onclick="S.setTab='apps';go('#/indstillinger')">Gå til Indstillinger</button></div></div></div>`, 'indstillinger');
   const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const sub = p[1] || 'bygninger', id = p[2];
-  const tabs = [['bygninger', 'Bygninger', '#/ejendomme'], ['scenarier', 'Scenarier', '#/ejendomme/scenarier'], ['sammenlign', 'Sammenlign og præsentér', '#/ejendomme/sammenlign/' + (E.lastCase || 'skole')], ['data', 'Datakilder', '#/ejendomme/data']];
+  const tabs = [['bygninger', 'Bygninger', '#/ejendomme'], ['scenarier', 'Scenarier', '#/ejendomme/scenarier'], ['sammenlign', 'Sammenlign og præsentér', '#/ejendomme/sammenlign/' + (E.lastCase || 'skole')], ['data', 'Datakilder', '#/ejendomme/data'], ['deling', 'Datadeling', '#/ejendomme/deling']];
   const on = sub === 'scenarie' ? 'scenarier' : sub;
-  const body = { bygninger: eBuildings, scenarier: eScenList, scenarie: () => eBuilder(id), sammenlign: () => eCompare(id || 'skole'), data: eData }[sub] || eBuildings;
+  const body = { bygninger: eBuildings, scenarier: eScenList, scenarie: () => eBuilder(id), sammenlign: () => eCompare(id || 'skole'), data: eData, deling: eShare }[sub] || eBuildings;
   return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / <a onclick="go('#/ejendomme')">${x.name}</a>${sub !== 'bygninger' ? ' / ' + tabs.find(t => t[0] === on)[1] : ''}</div>
     <h1>${x.name}</h1><div class="sub">Vestby Kommune som bygherre · økonomiske scenarier for kommunens bygninger</div>
     <div class="wtabs settabs" style="margin-top:20px">${tabs.map(t => `<button class="${on === t[0] ? 'on' : ''}" onclick="go('${t[2]}')">${t[1]}</button>`).join('')}</div>
