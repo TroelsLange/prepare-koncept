@@ -130,9 +130,9 @@ function partnerCard(p) {
 function vDev() {
   const t = E.dev.tab, tabs = [['katalog', 'Katalog'], ['sandkasse', 'Sandkasse'], ['apps', 'Mine applikationer'], ['priser', 'Priser og vilkår']];
   const body = { katalog: devCatalog, sandkasse: devSandbox, apps: devApps, priser: devPrices }[t] || devCatalog;
-  return `<div class="devbar"><span>Prototype · Sådan ser udviklerportalen ud for en ekstern partner</span><button onclick="go('#/ejendomme/deling')">← Tilbage til Prepare</button></div>
+  return `<div class="devbar"><span>Prototype · Du ser udviklerportalen som den eksterne partner <b>${DEV.partner}</b></span><button onclick="go('#/ejendomme/deling')">← Tilbage til Prepare</button></div>
   <header class="dhead"><div class="dbrand"><span class="dmark">{ }</span><div><small>Visma Public Technologies</small><b>Public Data · Udviklerportal</b></div></div>
-    <span class="sp"></span><span class="duser">${pLogo(DEV)}<span>${DEV.partner}</span></span></header>
+    <span class="sp"></span><button class="duser" onclick="toast('Konto og teammedlemmer – ikke en del af konceptet')" aria-label="Logget ind som ${DEV.partner}">${pLogo(DEV)}<span class="dwho"><small>Logget ind som</small><b>${DEV.partner}</b></span></button></header>
   <main class="dmain"><div class="pad">
     <div class="dhero"><div><h1>Byg applikationer på kommunernes data</h1><div class="sub" style="font-size:15px;max-width:640px;line-height:1.5">Bygningsmasse, energi, klimarisiko og scenarier fra kommunernes Ejendomsøkonomi – samlet i ét API. Kommunerne bestemmer selv, hvad de deler.</div></div>
       <div class="dstats">${DEV.stats.map(s => `<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div></div>
