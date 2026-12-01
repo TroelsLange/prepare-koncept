@@ -26,6 +26,7 @@ Sidst opdateret: 30.11.2026 (session #2)
 | Indstillinger – logoer | XFlow og Plandisc vises med deres officielle logoer (`logo-xflow.webp`, `logo-plandisc.jpg`) under Applikationsudvidelser. Mangler en fil, vises bogstavmærket | session #3 |
 | Logoer i flow og årshjul | XFlow- og Plandisc-logo i flowet på Beslutning → handling og i dataøkosystemet; Plandisc-logo i årshjulets midte og på "Plandisc"-mærkerne (Årshjul og Overblik) | session #3 |
 | Datadeling og udviklerportal (`#/ejendomme/deling`, `#/udvikler`) | Konceptforslag: eksterne partnere bygger kommercielle apps på Ejendomsøkonomis datasamlinger via "Visma Public Data". Kommunen vælger niveau pr. datasamling (lukket · godkendte partnere · åbne data; licensbundne kilder kan ikke deles), behandler anmodninger med AI-vurdering (fx udbudsrisiko), trækker adgang tilbage og ser adgangslog. Udviklerportalen har katalog, sandkasse med rigtige JSON-svar fra demodata (403, når kommunen ikke deler), egne apps med udgivelse til markedspladsen og priser/vilkår. Fuldt forløb: anmod → godkend → hent data → udgiv → vises under Indstillinger → Fra partnere | session #3 |
+| Udviklerportal i sidemenuen | Eget ikon (`fi.code`) i sidemenuen, når Ejendomsøkonomi er aktiveret | session #3 |
 
 Uændret fra før sessionen: Overblik, Beslutning → handling, Beslutningssporing og Årshjul (har fået ny header og sidemenu, men ikke detaljeret restyling).
 
