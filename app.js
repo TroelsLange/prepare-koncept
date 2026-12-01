@@ -164,10 +164,12 @@ function vHome() {
       <p style="line-height:1.5;margin:8px 0">Du har <b>3 møder</b> og <b>214 sider</b> mødemateriale. Normal læsetid: ca. 4 timer. Med AI-resuméer: ca. <b>25 minutter</b> til overblik – derefter kan du gå i dybden, hvor det betyder mest.</p>
       <p style="line-height:1.5;margin:8px 0">Vigtigst: <b>Klimahandleplan 2027–2030</b> har budgetkonsekvenser på 38,5 mio. kr.</p>
       <div class="row"><button class="btn btn-p" onclick="S.tab='ai';go('#/moede/ou/3')">Start forberedelse</button><button class="btn btn-o" onclick="S.tab='ask';go('#/moede/ou/3')">✦ Spørg sagen</button></div></div>
-    <div class="h2" style="margin-top:20px">Fra årshjulet <span class="tag t-violet">Plandisc</span></div>
+    <div class="h2" style="margin-top:20px">Fra årshjulet <span class="tag t-violet vtag">${vLogo('plandisc')}Plandisc</span></div>
     <div class="wcard" style="cursor:pointer" onclick="go('#/aarshjul')">${ring(160)}<div class="sub" style="margin-top:6px">Møder og afrapporteringer synkroniseres automatisk fra kommunens årshjul. Klik for at åbne.</div></div>
   </div></div></div>`;
 }
+// Lille produktlogo (XFlow, Plandisc) fra EXTENSIONS; forsvinder stille, hvis billedet mangler
+const vLogo = (id, cls = 'vlogo') => { const x = EXTENSIONS.find(e => e.id === id); return x && x.img ? `<img class="${cls}" src="${x.img}" alt="${x.name}" onerror="this.remove()">` : ''; };
 function ring(size, interactive) {
   const c = size / 2, R = size * 0.33, L = size * 0.42; let s = '';
   ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].forEach((m, i) => { const a = (i + .5) / 12 * 2 * Math.PI - Math.PI / 2; s += `<text x="${c + L * Math.cos(a)}" y="${c + 3 + L * Math.sin(a)}" text-anchor="middle">${m}</text>`; });
@@ -176,7 +178,8 @@ function ring(size, interactive) {
     s += `<circle class="ev" cx="${c + R * Math.cos(a)}" cy="${c + R * Math.sin(a)}" r="${size / 30}" fill="${e.c}" ${interactive ? `onclick="wheelGo('${esc(e.t)}')"` : ''}><title>${e.t}</title></circle>`; });
   const legend = WHEEL.filter(e => e.go).map(e => `<div><span class="tag t-blue">Dec</span> ${e.t.split(' ').slice(0, -2).join(' ')}</div>`).join('') + '<div><span class="tag t-violet">Jun</span> Klimastatus</div>';
   return `<div class="row"><svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#eef1f6" stroke-width="${size / 11}"/>${s}
-    <text x="${c}" y="${c - 2}" text-anchor="middle" style="font-size:${size / 13}px;fill:#16304f;font-weight:700">2026</text><text x="${c}" y="${c + size / 14}" text-anchor="middle">Årshjul</text></svg>
+    ${(() => { const x = EXTENSIONS.find(e => e.id === 'plandisc'), w = size * 0.14; return x && x.img ? `<image href="${x.img}" x="${c - w / 2}" y="${c - size * 0.2}" width="${w}" height="${w}"><title>Plandisc</title></image>` : ''; })()}
+    <text x="${c}" y="${c + size * 0.04}" text-anchor="middle" style="font-size:${size / 13}px;fill:#16304f;font-weight:700">2026</text><text x="${c}" y="${c + size * 0.11}" text-anchor="middle">Årshjul</text></svg>
     ${interactive ? '' : `<div style="font-size:12px;line-height:2">${legend}</div>`}</div>`;
 }
 function wheelGo(t) { const e = WHEEL.find(x => x.t === t); if (e && e.go) go(`#/moede/${e.go}/1`); else toast(t + ' – åbnes i Plandisc'); }
@@ -378,7 +381,7 @@ function vHandling(r) {
   return shell(`<div class="pad" style="max-width:1000px"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / <a onclick="go('#/afvikl/${m.id}/${n}')">${m.name}</a> / Beslutning → handling</div>
     <div class="mbox" style="margin-bottom:16px"><span class="tag t-green">Beslutning godkendt</span><h2 style="margin-top:8px">Fra beslutning til handling</h2>
       <div class="sub">${m.name} · ${m.date} · Punkt ${n}: ${it.t}</div>
-      <div class="flow"><span class="node t-green">Prepare · beslutning</span><span class="arr">→</span><span class="node t-blue">XFlow · arbejdsgange</span><span class="arr">→</span><span class="node t-violet">Plandisc · årshjul</span><span class="arr">→</span><span class="node t-amber">Opfølgning</span></div>
+      <div class="flow"><span class="node t-green">Prepare · beslutning</span><span class="arr">→</span><span class="node t-blue">${vLogo('xflow')}XFlow · arbejdsgange</span><span class="arr">→</span><span class="node t-violet">${vLogo('plandisc')}Plandisc · årshjul</span><span class="arr">→</span><span class="node t-amber">Opfølgning</span></div>
       <div class="sub"><span class="spark">✦</span> AI har fundet ${it.actions.length} ${it.actions.length === 1 ? 'opgave' : 'opgaver'} i beslutningen. Vælg dem, der skal oprettes.</div></div>
     ${it.actions.map((a, i) => `<label class="action"><input type="checkbox" ${sel[i] ? 'checked' : ''} ${st !== 'idle' ? 'disabled' : ''} onchange="S.sel['${k}'][${i}]=this.checked;render()"><span class="ncirc" style="font-size:13px;font-weight:700">${a[0]}</span><span><b>${a[2]}</b><div class="sub">${a[3]}</div></span>
       <span class="st">${!sel[i] ? '<span class="tag t-grey">Fravalgt</span>' : st === 'idle' ? `<span class="tag ${a[1]}">${a[4]}</span>` : st === 'run' && i >= (S.prog[k] || 0) ? '<span class="spinner"></span> Opretter…' : `<span class="row done-ok"><span class="okc">✓</span>Oprettet i ${a[4]}</span>`}</span></label>`).join('')}
@@ -435,7 +438,7 @@ function vAarshjul() {
   const months = ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'];
   const by = {}; WHEEL.forEach(e => (by[e.m] = by[e.m] || []).push(e));
   return shell(`<div class="pad"><div class="crumbs"><a onclick="go('#/')">Overblik</a> / Årshjul</div>
-    <h1>Årshjul 2026 <span class="tag t-violet" style="vertical-align:middle">Synkroniseret fra Plandisc</span></h1><div class="sub">Politiske møder, budgetproces og afrapporteringer samlet ét sted</div>
+    <h1>Årshjul 2026 <span class="tag t-violet vtag" style="vertical-align:middle">${vLogo('plandisc')}Synkroniseret fra Plandisc</span></h1><div class="sub">Politiske møder, budgetproces og afrapporteringer samlet ét sted</div>
     <div class="grid2"><div class="wcard" style="display:grid;place-items:center">${ring(420, true)}</div>
     <div class="wcard">${Object.keys(by).sort((a, b) => a - b).map(mi => `<div class="h2" style="margin-top:8px">${months[mi]}</div>${by[mi].map(e => `<div class="mcard" style="padding:10px;margin-bottom:6px;border:1px solid var(--line)" onclick="wheelGo('${esc(e.t)}')"><span style="width:12px;height:12px;border-radius:50%;background:${e.c}"></span><b style="flex:1">${e.t}</b><span class="chev">${ic.chev}</span></div>`).join('')}`).join('')}</div></div></div>`, 'aarshjul');
 }

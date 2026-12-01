@@ -255,6 +255,12 @@ h1{font-size:24px;margin:0 0 4px}
 .flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 .flow .node{padding:6px 10px;border-radius:6px;font-size:12px;font-weight:700}
 .flow .arr{color:var(--muted)}
+.flow .node{display:inline-flex;align-items:center;gap:6px}
+.vlogo{width:16px;height:16px;border-radius:2px;object-fit:contain;background:#fff;flex-shrink:0;vertical-align:middle}
+.vlogo.lg{width:28px;height:28px;border:1px solid var(--line);padding:2px}
+.vtag{display:inline-flex;align-items:center;gap:5px;padding-left:3px}
+.vtag .vlogo{width:15px;height:15px;border-radius:50%}
+.dnode.dlogo{display:flex;align-items:center;gap:10px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--blue);letter-spacing:.4px;padding:10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
 td{padding:12px 10px;border-bottom:1px solid #f0f2f5}
