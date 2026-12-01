@@ -289,6 +289,8 @@ tbody tr.on{background:var(--blue-soft)}
 .xacts .btn,.xmodal .btn{font-weight:400;font-size:15px;height:36px}
 .xacts .btn-o,.xmodal .btn-o{border:1px solid #d9dfe5;color:var(--link)}
 .xmodal{width:min(640px,94vw)}
+.xlogo.ximg{background:#fff!important;border:1px solid var(--line);overflow:hidden}
+.xlogo.ximg img{width:100%;height:100%;object-fit:contain;display:block}
 .xmodal .mh .xlogo{width:30px;height:30px;font-size:12px}
 .xmodal .mb{padding:22px 26px;font-family:inherit;font-size:15px}
 .xstep{margin-bottom:18px}

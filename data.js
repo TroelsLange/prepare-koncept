@@ -168,9 +168,9 @@ const EXTENSIONS = [
     sources: [['bbr', 'Bygnings- og Boligregistret (BBR)', 'Areal, opførelsesår og anvendelse', true],
       ['oko', 'Økonomisystem', 'Faktiske drifts- og vedligeholdelsesudgifter', true],
       ['tilst', 'Tilstandsrapporter', 'Uploades manuelt som PDF', false]] },
-  { id: 'xflow', name: 'XFlow', vendor: 'Visma Public Technologies', logo: 'XF', color: '#2fa84f', status: 'active',
+  { id: 'xflow', name: 'XFlow', vendor: 'Visma Public Technologies', logo: 'XF', img: 'logo-xflow.webp', imgPad: true, color: '#2fa84f', status: 'active',
     desc: 'Beslutninger bliver til opgaver og sagsgange i XFlow, og fremdriften vises under Beslutninger.' },
-  { id: 'plandisc', name: 'Plandisc', vendor: 'Visma Public Technologies', logo: 'PD', color: '#7a5af5', status: 'active',
+  { id: 'plandisc', name: 'Plandisc', vendor: 'Visma Public Technologies', logo: 'PD', img: 'logo-plandisc.jpg', color: '#7a5af5', status: 'active',
     desc: 'Møder, budgetproces og afrapporteringer synkroniseres med kommunens årshjul.' },
   { id: 'borger', name: 'Borgerinddragelse', vendor: 'Visma Public Technologies', logo: 'BI', color: '#9aa5b1', status: 'soon',
     desc: 'Høringer og borgerinput knyttet direkte til dagsordenspunkter.' }
